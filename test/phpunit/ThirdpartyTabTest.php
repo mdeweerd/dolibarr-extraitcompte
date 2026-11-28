@@ -161,8 +161,10 @@ class ThirdpartyTabTest extends TestCase
 	{
 		global $user;
 
+		// hasRight() returns the raw stored value (int 1), not a bool,
+		// so the PHPUnit assertions cast it before comparing to true.
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right (.ci/scripts/activate-module.php grants it): '.$this->rightsDebug($user));
+		self::assertTrue((bool) $user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right (.ci/scripts/activate-module.php grants it): '.$this->rightsDebug($user));
 
 		$socid = $this->anyThirdpartyId();
 		$object = new Societe(self::$db);
@@ -184,11 +186,11 @@ class ThirdpartyTabTest extends TestCase
 		global $user;
 
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right to revoke: '.$this->rightsDebug($user));
+		self::assertTrue((bool) $user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right to revoke: '.$this->rightsDebug($user));
 		$user->delrights(self::$rightid, '', '', 0, 1);
 		$user->clearrights();
 		$user->loadRights();
-		self::assertFalse($user->hasRight('extraitcompte', 'read'), 'revoking the module right failed');
+		self::assertFalse((bool) $user->hasRight('extraitcompte', 'read'), 'revoking the module right failed');
 
 		$socid = $this->anyThirdpartyId();
 		$object = new Societe(self::$db);
@@ -222,7 +224,7 @@ class ThirdpartyTabTest extends TestCase
 		// evaluates false for the granted user, and Dolibarr never
 		// refreshes the row on its own.
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'), $this->rightsDebug($user));
+		self::assertTrue((bool) $user->hasRight('extraitcompte', 'read'), $this->rightsDebug($user));
 		$oldparts = explode(':', $oldvalue);
 		self::assertFalse((bool) verifCond($oldparts[4], '2'), 'the precondition is wrong: the old condition evaluates true for the granted user');
 
