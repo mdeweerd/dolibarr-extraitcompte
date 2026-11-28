@@ -24,6 +24,9 @@ require_once DOL_DOCUMENT_ROOT."/core/lib/admin.lib.php";
 // Load module class
 require_once '../core/modules/modExtraitCompte.class.php';
 
+// Load the statement class for the model list
+require_once __DIR__.'/../class/ExtraitCompte.class.php';
+
 // Translations
 $langs->loadLangs(array("admin", "extraitcompte@extraitcompte"));
 
@@ -47,12 +50,26 @@ if ($action == 'enable') {
     dolibarr_set_const($db, 'MAIN_MODULE_'.strtoupper($modulename), 0, 'chaine', 0, '', $conf->entity);
     $conf->modules[$modulename] = '0';
     setEventMessages($langs->trans('ModuleDisabled'), null, 'mesgs');
+} elseif ($action == 'setmodel') {
+    // Default statement model (FR-8)
+    if (GETPOST('token', 'alpha') !== newToken()) {
+        accessforbidden();
+    }
+    $extrait = new ExtraitCompte($db);
+    $newmodel = GETPOST('default_model', 'aZ09');
+    if ($extrait->isKnownModel($newmodel)) {
+        dolibarr_set_const($db, 'EXTRAITCOMPTE_DEFAULT_MODEL', $newmodel, 'chaine', 0, '', $conf->entity);
+        setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+    } else {
+        setEventMessages($langs->trans('ErrorBadStatementModel'), null, 'errors');
+    }
 }
 
 
 /*
  * View
  */
+
 $title = $langs->trans("Module104201Name");
 $picto = 'generic';
 
@@ -84,7 +101,14 @@ print $langs->trans("Module104201Desc");
 print '</div>';
 print '<br>';
 
-// Module status
+// Module status and default statement model
+$extraitcompte = new ExtraitCompte($db);
+$models = $extraitcompte->getModels();
+$currentmodel = getDolGlobalString('EXTRAITCOMPTE_DEFAULT_MODEL');
+if (!isset($models[$currentmodel])) {
+    $currentmodel = 'classic';
+}
+
 print '<table class="noborder centpercent">';
 print '<tr class="liste_titre">';
 print '<td>'.$langs->trans("Parameters").'</td>';
@@ -113,6 +137,23 @@ if (isModEnabled($modulename)) {
     $module = new modExtraitCompte($db);
     print $module->version;
 }
+print '</td>';
+print '</tr>';
+
+print '<tr class="oddeven">';
+print '<td>'.$langs->trans("DefaultModel").'</td>';
+print '<td>';
+print '<form method="POST" action="'.$_SERVER["PHP_SELF"].'">';
+print '<input type="hidden" name="token" value="'.newToken().'">';
+print '<input type="hidden" name="action" value="setmodel">';
+print '<select name="default_model" class="flat">';
+foreach ($models as $model_code => $model_label) {
+    print '<option value="'.$model_code.'"'.($currentmodel == $model_code ? ' selected' : '').'>'.dol_escape_htmltag($model_label).'</option>';
+}
+print '</select>';
+print ' ';
+print '<input type="submit" class="button" value="'.$langs->trans("Save").'">';
+print '</form>';
 print '</td>';
 print '</tr>';
 

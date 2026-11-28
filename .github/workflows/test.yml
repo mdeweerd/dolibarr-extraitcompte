@@ -179,33 +179,48 @@ jobs:
       # One process per test file: a fatal in one file takes that file
       # down, not the whole suite. The test files bootstrap themselves
       # against the htdocs of this instance (TARGET_HTDOCS).
+      # One process per test file: a fatal in one file takes that file
+      # down, not the whole suite. The test files bootstrap themselves
+      # against the htdocs of this instance (TARGET_HTDOCS). The output
+      # is teed into a log the annotation step below surfaces, so a
+      # failing test file is readable from the checks page alone.
       - name: Run the PHPUnit test files
         run: |
-          set -euo pipefail
-          curl -fsSLo phpunit.phar https://phar.phpunit.de/phpunit-9.6.29.phar
-          chmod +x phpunit.phar
-          shopt -s nullglob
-          files=(test/phpunit/*Test.php)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No PHPUnit test file yet (PLAN.md, Phase 1 adds the first ones); the page smoke below is the instance check of today."
-          else
-            failed=""; passed=0
-            for file in "${files[@]}"; do
-              name=$(basename "${file}")
-              echo "==== ${name}"
-              if php phpunit.phar --no-configuration --testdox "${file}"; then
-                passed=$((passed + 1))
-              else
-                failed="${failed} ${name}"
+          set -o pipefail
+          {
+            set -euo pipefail
+            curl -fsSLo phpunit.phar https://phar.phpunit.de/phpunit-9.6.29.phar
+            chmod +x phpunit.phar
+            shopt -s nullglob
+            files=(test/phpunit/*Test.php)
+            if [ ${#files[@]} -eq 0 ]; then
+              echo "No PHPUnit test file yet (PLAN.md, Phase 1 adds the first ones); the page smoke below is the instance check of today."
+            else
+              failed=""; passed=0
+              for file in "${files[@]}"; do
+                name=$(basename "${file}")
+                echo "==== ${name}"
+                if php phpunit.phar --no-configuration --testdox "${file}"; then
+                  passed=$((passed + 1))
+                else
+                  failed="${failed} ${name}"
+                fi
+              done
+              echo "${passed} test file(s) passed"
+              if [ -n "${failed}" ]; then
+                echo "Failed test files:${failed}"
+                exit 1
               fi
-            done
-            echo "${passed} test file(s) passed"
-            if [ -n "${failed}" ]; then
-              echo "Failed test files:${failed}"
-              exit 1
             fi
-          fi
-
+          } 2>&1 | tee phpunit-tests.log
+      - name: Surface the PHPUnit failure as annotations
+        if: failure()
+        run: |
+          set -uo pipefail
+          if [ ! -s phpunit-tests.log ]; then exit 0; fi
+          grep -aE '✘|Failed test files|Fatal error|Parse error|Uncaught|FAILURES|No tests executed|Failed asserting| │ |Exception|Error:' phpunit-tests.log | head -30 > /tmp/phpunit-lines.log || true
+          if [ ! -s /tmp/phpunit-lines.log ]; then tail -12 phpunit-tests.log > /tmp/phpunit-lines.log; fi
+          cut -c1-400 /tmp/phpunit-lines.log | while IFS= read -r line; do printf '::error::%s\n' "${line}"; done
       # The pages of the module have to open: 200, no PHP error in the
       # body or the server log, and the marker of the feature on each
       # module page (a forbidden zone answers 200 as well).

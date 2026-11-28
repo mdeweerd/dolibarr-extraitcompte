@@ -36,6 +36,16 @@
       Acceptance: one process per file, everything touched restored in
       tearDown, no assertion on hardcoded rowids of the reference
       dataset.
+      Done (first file, issue #6): test/phpunit/ThirdpartyTabTest.php
+      bootstraps against the CI instance the way
+      .ci/scripts/activate-module.php does (master.inc.php, user 1)
+      and covers the thirdparty tab: present for the granted user,
+      absent without the module right, and an activation replay
+      refreshes the tab condition of llx_const that an older
+      descriptor version left (Dolibarr never refreshes the row
+      itself, which is how an upgraded instance lost its tab);
+      the module init() drops its own _TABS_ rows before _init()
+      replays insert_tabs().
 
 ## Phase 2 - Port backlog
 
@@ -43,9 +53,60 @@
       templates), regenerating the baselines as they shrink: the
       baseline size is the progress bar of the port.
 
+## Phase 3 - Statement models and exports (issue #4)
+
+- [ ] Research the common customer statement representations, keep the
+      three most common as new models next to the classic layout
+      (running balance, open invoices, aging) plus an "all" model.
+      Done: the sources (QuickBooks statement types, Invoiced account
+      statements, French balance agee pages) agree on those three;
+      the models and the selector landed in FR-8.
+- [ ] Model selector on the extract page and default model constant on
+      the admin page, stored as EXTRAITCOMPTE_DEFAULT_MODEL.
+      Done: card.php selects the model (GET, fallback to the constant,
+      fallback to classic), admin/extraitcompte.php validates and saves
+      it; the descriptor declares the constant. The descriptor right
+      followed the pre-17 layout ([4] = module, [5] = perms), which
+      Dolibarr 24 stores as the two-level right
+      extraitcompte->extraitcompte->read; the page smoke proved it (the
+      hasRight('extraitcompte', 'read') guard refused the granted
+      user). The right is standardized to the single-level 'read'
+      (key 4 of the 24 layout), the tab condition and the page guard
+      both test hasRight('extraitcompte', 'read').
+- [ ] PDF export on the core PDF structures with the "under all
+      reserves" statement in the head of every page (FR-9).
+      Done: class/ExtraitCompteExport.class.php streams the PDF through
+      pdf_getInstance, pdf_pagefoot and the Dolibarr pdf_getFormat
+      sizes; every model renders on its own page with the
+      StatementUnderReserve line.
+- [ ] XLSX export, one sheet per model (FR-10).
+      Done: the same class streams the workbook through the core
+      PhpSpreadsheet bootstrap (PHPEXCELNEW_PATH), one sheet per model,
+      the reserve statement under each sheet title; the "all" model
+      gives every report one after the other, in both exports.
+- [ ] Analyse configuration: scan the core TCPDF, TCPDI and
+      PhpSpreadsheet trees for the export symbols.
+      Done: phpstan.neon.dist scanDirectories and .phan/config.php
+      directory_list carry the four includes paths;
+      .ci/dolibarr-runtime.php defines PHPEXCELNEW_PATH for the
+      analysers.
+      Phan follow-up: the released Phan (6.0.11) does not read
+      @phpstan- annotations (that starts at 6.1.0), so the shared
+      array-shape aliases are declared twice in the class doc
+      comments, @phpstan-type for PHPStan and @phan-type for Phan
+      (both single line, the Phan form with the = sign); the plain
+      @param/@return annotations stay readable by either analyser.
+      The same run lifted the two findings that were left:
+      dolibarr/htdocs/user/class is now parsed for context (the User
+      class behind the $user global of the page), and the matrix
+      variables of getTableMatrix are initialized before the switch
+      because no analyser proves the assignment on every path.
+
 ## Later / on demand
 
 - A matrix leg on another Dolibarr series, if the module must support
   one.
 - A test of the quarter-backtrack rule (FR-4) against seeded invoice
   dates, as a PHPUnit file with its own fixtures.
+- Instance tests of the exports against the CI instance (the exports
+  are exercised by the analyser paths first).
