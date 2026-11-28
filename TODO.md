@@ -13,3 +13,7 @@ issue, not here.
       currency of the amounts on the page, the PDF heads and the XLSX
       sheets), stacked on balanceforward-balance-fix: merge it after
       that one; the workflows must be green on its head.
+- [ ] Merge the pull request of the branch statement-amount-tests
+      (instance test of the running balance amounts), stacked on
+      statement-currency: merge it after that one; the workflows must
+      be green on its head.
