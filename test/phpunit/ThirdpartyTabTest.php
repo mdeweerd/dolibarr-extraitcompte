@@ -117,7 +117,7 @@ class ThirdpartyTabTest extends TestCase
 			while ($obj = self::$db->fetch_object($resql)) {
 				$rows[] = 'rights_def id='.(int) $obj->id.' entity='.(int) $obj->entity
 					.' perms='.$obj->perms.' subperms='.$obj->subperms
-					.' grant_entity='.($obj->urity !== null ? (int) $obj->urity : 'none');
+					.' grant_entity='.($obj->urentity !== null ? (int) $obj->urentity : 'none');
 			}
 			self::$db->free($resql);
 		} else {
