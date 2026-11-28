@@ -7,7 +7,7 @@ require_once __DIR__.'/core/bootstrap.php';
 global $db, $langs, $user, $conf;
 
 // Load translation files required by the page
-$langs->loadLangs(array("companies", "bills", "payments"));
+$langs->loadLangs(array("companies", "bills", "payments", "extraitcompte@extraitcompte"));
 
 $client_id = (int) GETPOST('id', 'int');
 $start_date = GETPOST('start_date', 'alpha');
