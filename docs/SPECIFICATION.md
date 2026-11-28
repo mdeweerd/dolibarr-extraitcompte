@@ -54,8 +54,10 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   table.
 - FR-6 Admin page (admin/extraitcompte.php) with the module status;
   about tab (admin/about.php).
-- FR-7 Permission: "Lire les extraits de compte" (extraitcompte read);
-  the page and the exports are gated by this right.
+- FR-7 Permission: "Lire les extraits de compte", the single-level
+  module right read ($user->rights->extraitcompte->read,
+  hasRight('extraitcompte', 'read')); the page and the exports are
+  gated by this right.
 - FR-8 Statement models: classic (invoice detail, the 1.0 layout),
   balanceforward (opening balance, movements with a running balance,
   closing balance), openitem (unpaid invoices with due date and days

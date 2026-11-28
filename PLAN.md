@@ -55,9 +55,14 @@
       the admin page, stored as EXTRAITCOMPTE_DEFAULT_MODEL.
       Done: card.php selects the model (GET, fallback to the constant,
       fallback to classic), admin/extraitcompte.php validates and saves
-      it; the descriptor declares the constant and its tab condition
-      now tests the read right (the previous condition always
-      evaluated to 0, the tab never showed).
+      it; the descriptor declares the constant. The descriptor right
+      followed the pre-17 layout ([4] = module, [5] = perms), which
+      Dolibarr 24 stores as the two-level right
+      extraitcompte->extraitcompte->read; the page smoke proved it (the
+      hasRight('extraitcompte', 'read') guard refused the granted
+      user). The right is standardized to the single-level 'read'
+      (key 4 of the 24 layout), the tab condition and the page guard
+      both test hasRight('extraitcompte', 'read').
 - [ ] PDF export on the core PDF structures with the "under all
       reserves" statement in the head of every page (FR-9).
       Done: class/ExtraitCompteExport.class.php streams the PDF through

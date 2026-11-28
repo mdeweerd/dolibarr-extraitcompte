@@ -45,6 +45,12 @@ if (!defined('DOL_MAIN_URL_ROOT')) {
 if (!defined('MAIN_DB_PREFIX')) {
 	define('MAIN_DB_PREFIX', 'llx_');
 }
+// Copied from htdocs/master.inc.php: the version the page and the PDF
+// export stamp (DOL_VERSION). The analysers need the symbol; the value
+// comes from the instance at runtime.
+if (!defined('DOL_VERSION')) {
+	define('DOL_VERSION', '24.0.4');
+}
 // Copied from htdocs/filefunc.inc.php: PhpSpreadsheet path used by the
 // XLSX export (class/ExtraitCompteExport.class.php), which requires
 // PHPEXCELNEW_PATH.'Spreadsheet.php' the way the core

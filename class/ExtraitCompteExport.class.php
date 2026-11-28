@@ -167,7 +167,7 @@ class ExtraitCompteExport
 	 * @param ExtraitCompteData $data Prepared statement data
 	 * @param string $model Statement code
 	 * @param float|int $default_font_size Default font size
-	 * @return float|int Y position of the table top
+	 * @return float Y position of the table top
 	 */
 	private function pdfPageHead($pdf, $statement, $data, $model, $default_font_size)
 	{

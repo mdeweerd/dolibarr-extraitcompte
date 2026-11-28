@@ -56,8 +56,12 @@ class modExtraitCompte extends DolibarrModules
         $this->rights[$r][1] = 'Lire les extraits de compte';
         //$this->rights[$r][2] = 'r';
         //$this->rights[$r][3] = 0;
-        $this->rights[$r][4] = 'extraitcompte';
-        $this->rights[$r][5] = 'read';
+        // Dolibarr 24 rights layout: key 4 is the first level (perms),
+        // key 5 the second (subperms), the module comes from
+        // rights_class. The single-level 'read' right lives in
+        // $user->rights->extraitcompte->read:
+        // hasRight('extraitcompte', 'read').
+        $this->rights[$r][4] = 'read';
         $r++;
 
         $this->tabs = array();
@@ -67,8 +71,6 @@ class modExtraitCompte extends DolibarrModules
         // Module directory name (two parents up from this file), e.g. "extraitcompte"
         $moduledir = basename(dirname(__DIR__, 2));
         $taburl = '/'.$moduledir.'/card.php?id=__ID__';
-        // The right lives in $user->rights->extraitcompte->read (rights
-        // family 'extraitcompte', key 'read'): hasRight('extraitcompte', 'read').
         $this->tabs[$r] = array('data' => 'thirdparty:+extraitcompte:ExtraitCompte:extraitcompte@extraitcompte:$user->hasRight("extraitcompte", "read"):'.$taburl, 'entity' => 0);
     }
 
