@@ -1,8 +1,9 @@
 # Specification - extraitcompte
 
 Baseline specification of the behaviour of the ExtraitCompte module,
-updated with the statement models and the exports (1.1): the document
-states what exists and is the reference for every commit and test.
+updated with the statement models, the exports (1.1) and the running
+balance movements (1.2): the document states what exists and is the
+reference for every commit and test.
 Anything not stated here is out of scope.
 
 ## Purpose and context
@@ -52,7 +53,9 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   the extract starts at that invoice date instead. Exception: the
   running balance model (balanceforward) shows the opening balance at
   the start date instead of backtracking, because its movements
-  restart from that balance.
+  restart from that balance. The opening balance carries the part of
+  the older invoices still unpaid at the start date; the payments they
+  receive during the period are movements of the period.
 - FR-5 Copy button (clipboard) and print stylesheet on the extract
   table.
 - FR-6 Admin page (admin/extraitcompte.php) with the module status;
@@ -69,13 +72,19 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   other). The page offers a model selector; the default model is a
   module constant (EXTRAITCOMPTE_DEFAULT_MODEL) set on the admin page;
   an unknown model value falls back to the default.
+  In the running balance model, a credit note is carried by its own
+  invoice row and a discount consumed on an invoice appears once, as
+  the payment line of the target invoice: a discount never adds a
+  second movement.
 - FR-9 PDF export: a button on the page streams a PDF built with the
   core PDF structures (pdf.lib.php, TCPDF, pdf_pagefoot), one model
   report per page, with the "under all reserves" statement
   (StatementUnderReserve) in the head of every page. The classic
   report prints every payment and credit note of an invoice on its own
   line in the payments column: the other columns are narrowed so a
-  payment line fits without wrapping. A column header that wraps
+  payment line fits without wrapping. The reference and status
+  columns fit their longest value (invoice reference, status label)
+  on one line. A column header that wraps
   enlarges the header band of the table, never the data rows: the band
   grows and the data always start below the tallest header.
 - FR-10 XLSX export: a button on the page streams a spreadsheet built
