@@ -97,6 +97,41 @@ class ThirdpartyTabTest extends TestCase
 	}
 
 	/**
+	 * Why a hasRight() check failed: the core returns false for a
+	 * disabled module, an absent grant row or an entity mismatch, so
+	 * the failure message carries the facts instead of a bare boolean.
+	 */
+	private function rightsDebug(User $user): string
+	{
+		global $conf;
+
+		$rows = array();
+		$resql = self::$db->query(
+			'SELECT r.id, r.entity, r.perms, r.subperms, ur.entity AS urentity'
+			.' FROM '.MAIN_DB_PREFIX.'rights_def AS r'
+			.' LEFT JOIN '.MAIN_DB_PREFIX.'user_rights AS ur'
+			.' ON ur.fk_id = r.id AND ur.fk_user = '.((int) $user->id)
+			." WHERE r.module = 'extraitcompte'"
+		);
+		if ($resql) {
+			while ($obj = self::$db->fetch_object($resql)) {
+				$rows[] = 'rights_def id='.(int) $obj->id.' entity='.(int) $obj->entity
+					.' perms='.$obj->perms.' subperms='.$obj->subperms
+					.' grant_entity='.($obj->urity !== null ? (int) $obj->urity : 'none');
+			}
+			self::$db->free($resql);
+		} else {
+			$rows[] = 'rights_def query failed: '.self::$db->lasterror();
+		}
+
+		return 'conf->entity='.(int) $conf->entity
+			.' user->admin='.(int) $user->admin
+			.' isModEnabled='.(isModEnabled('extraitcompte') ? 'yes' : 'no')
+			.' rights->extraitcompte='.(isset($user->rights->extraitcompte) ? json_encode($user->rights->extraitcompte) : 'unset')
+			'; '.implode(';', $rows);
+	}
+
+	/**
 	 * The CI user (rowid 1, the one the pages are read as), with fresh
 	 * rights.
 	 */
@@ -127,7 +162,7 @@ class ThirdpartyTabTest extends TestCase
 		global $user;
 
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right (.ci/scripts/activate-module.php grants it)');
+		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right (.ci/scripts/activate-module.php grants it): '.$this->rightsDebug($user));
 
 		$socid = $this->anyThirdpartyId();
 		$object = new Societe(self::$db);
@@ -149,7 +184,7 @@ class ThirdpartyTabTest extends TestCase
 		global $user;
 
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right to revoke');
+		self::assertTrue($user->hasRight('extraitcompte', 'read'), 'the CI user does not hold the module right to revoke: '.$this->rightsDebug($user));
 		$user->delrights(self::$rightid, '', '', 0, 1);
 		$user->clearrights();
 		$user->loadRights();
@@ -187,7 +222,7 @@ class ThirdpartyTabTest extends TestCase
 		// evaluates false for the granted user, and Dolibarr never
 		// refreshes the row on its own.
 		$user = $this->ciUser();
-		self::assertTrue($user->hasRight('extraitcompte', 'read'));
+		self::assertTrue($user->hasRight('extraitcompte', 'read'), $this->rightsDebug($user));
 		$oldparts = explode(':', $oldvalue);
 		self::assertFalse((bool) verifCond($oldparts[4], '2'), 'the precondition is wrong: the old condition evaluates true for the granted user');
 
