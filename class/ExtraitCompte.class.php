@@ -49,7 +49,7 @@ class ExtraitCompte
 
 		$models = array();
 		foreach (self::MODELS as $code) {
-			$models[$code] = $langs->trans('Model'.ucfirst($code));
+			$models[$code] = $langs->transnoentities('Model'.ucfirst($code));
 		}
 
 		return $models;
@@ -76,7 +76,7 @@ class ExtraitCompte
 	{
 		global $langs;
 
-		return $langs->trans("AccountExtractTitle", (string) $data['client']->name, dol_print_date($data['actual_start'], 'day'), dol_print_date($data['actual_end'], 'day'));
+		return $langs->transnoentities("AccountExtractTitle", (string) $data['client']->name, dol_print_date($data['actual_start'], 'day'), dol_print_date($data['actual_end'], 'day'));
 	}
 
 	/**
@@ -249,7 +249,7 @@ class ExtraitCompte
 						$opening_events[] = array(
 							'ts' => (int) strtotime((string) $payment['date']),
 							'date' => dol_print_date((string) $payment['date'], 'day'),
-							'label' => $langs->trans('PaymentMovement', (string) $payment['ref']),
+							'label' => $langs->transnoentities('PaymentMovement', (string) $payment['ref']),
 							'amount' => -(float) $payment['amount']
 						);
 					}
@@ -259,7 +259,7 @@ class ExtraitCompte
 						$opening_events[] = array(
 							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
 							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
-							'label' => $langs->trans('CreditNoteMovement', (string) $credit['ref']),
+							'label' => $langs->transnoentities('CreditNoteMovement', (string) $credit['ref']),
 							'amount' => -(float) $credit['amount']
 						);
 					}
@@ -317,7 +317,7 @@ class ExtraitCompte
 
 		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging') : array($model);
 		foreach ($models as $one_model) {
-			print '<h2>' . $langs->trans('Model'.ucfirst($one_model)) . '</h2>';
+			print '<h2>' . $langs->transnoentities('Model'.ucfirst($one_model)) . '</h2>';
 			if ($one_model == 'classic') {
 				$this->renderClassicHtml($data);
 			} else {
@@ -351,7 +351,7 @@ class ExtraitCompte
 
 		switch ($model) {
 			case 'balanceforward':
-				$columns = array($langs->trans('ColDate'), $langs->trans('ColLabel'), $langs->trans('ColDebit'), $langs->trans('ColCredit'), $langs->trans('ColBalance'));
+				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColLabel'), $langs->transnoentities('ColDebit'), $langs->transnoentities('ColCredit'), $langs->transnoentities('ColBalance'));
 				$aligns = array('L', 'L', 'R', 'R', 'R');
 				$weights = array(22, 74, 26, 26, 26);
 				$rows = array();
@@ -360,7 +360,7 @@ class ExtraitCompte
 				$balance = $data['opening_balance'];
 				$rows[] = array(
 					dol_print_date($data['start'], 'day'),
-					$langs->trans('OpeningBalance', dol_print_date($data['start'], 'day')),
+					$langs->transnoentities('OpeningBalance', dol_print_date($data['start'], 'day')),
 					'',
 					'',
 					price($balance)
@@ -374,14 +374,14 @@ class ExtraitCompte
 					$events[] = array(
 						'ts' => $line['date'],
 						'date' => dol_print_date($line['date'], 'day'),
-						'label' => $langs->trans('InvoiceMovement', $line['ref']),
+						'label' => $langs->transnoentities('InvoiceMovement', $line['ref']),
 						'amount' => $line['total_ttc']
 					);
 					foreach ($line['payments'] as $payment) {
 						$events[] = array(
 							'ts' => (int) strtotime((string) $payment['date']),
 							'date' => dol_print_date((string) $payment['date'], 'day'),
-							'label' => $langs->trans('PaymentMovement', $payment['ref']),
+							'label' => $langs->transnoentities('PaymentMovement', $payment['ref']),
 							'amount' => -(float) $payment['amount']
 						);
 					}
@@ -389,7 +389,7 @@ class ExtraitCompte
 						$events[] = array(
 							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
 							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
-							'label' => $langs->trans('CreditNoteMovement', $credit['ref']),
+							'label' => $langs->transnoentities('CreditNoteMovement', $credit['ref']),
 							'amount' => -(float) $credit['amount']
 						);
 					}
@@ -420,10 +420,10 @@ class ExtraitCompte
 					}
 				}
 
-				$total = array($langs->trans('ClosingBalance'), '', price($debit), price($credit), price($balance));
+				$total = array($langs->transnoentities('ClosingBalance'), '', price($debit), price($credit), price($balance));
 				break;
 			case 'openitem':
-				$columns = array($langs->trans('ColDate'), $langs->trans('ColReference'), $langs->trans('ColDueDate'), $langs->trans('ColAmountTTC'), $langs->trans('ColAmountPaid'), $langs->trans('ColAmountRemaining'), $langs->trans('ColDaysLate'));
+				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColDaysLate'));
 				$aligns = array('L', 'L', 'L', 'R', 'R', 'R', 'R');
 				$weights = array(18, 28, 18, 26, 26, 26, 14);
 				$rows = array();
@@ -448,10 +448,10 @@ class ExtraitCompte
 						$days_late > 0 ? (string) $days_late : '-'
 					);
 				}
-				$total = array($langs->trans('ColTotalDue'), '', '', '', '', price($total_remaining), '');
+				$total = array($langs->transnoentities('ColTotalDue'), '', '', '', '', price($total_remaining), '');
 				break;
 			case 'aging':
-				$columns = array($langs->trans('ColReference'), $langs->trans('ColDueDate'), $langs->trans('ColNotDue'), $langs->trans('ColDays1to30'), $langs->trans('ColDays31to60'), $langs->trans('ColDays61to90'), $langs->trans('ColDaysOver90'), $langs->trans('ColTotalDue'));
+				$columns = array($langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColNotDue'), $langs->transnoentities('ColDays1to30'), $langs->transnoentities('ColDays31to60'), $langs->transnoentities('ColDays61to90'), $langs->transnoentities('ColDaysOver90'), $langs->transnoentities('ColTotalDue'));
 				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'R');
 				$weights = array(26, 20, 20, 16, 16, 16, 16, 22);
 				$rows = array();
@@ -478,11 +478,11 @@ class ExtraitCompte
 					$cells[2 + $bucket] = price($line['remaining']);
 					$rows[] = $cells;
 				}
-				$total = array($langs->trans('RowTotal'), '', price($sums[0]), price($sums[1]), price($sums[2]), price($sums[3]), price($sums[4]), price($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
+				$total = array($langs->transnoentities('RowTotal'), '', price($sums[0]), price($sums[1]), price($sums[2]), price($sums[3]), price($sums[4]), price($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
 				break;
 			default:
 				// classic: per-invoice detail, the historical view
-				$columns = array($langs->trans('ColDate'), $langs->trans('ColReference'), $langs->trans('ColAmountHT'), $langs->trans('ColAmountTVA'), $langs->trans('ColAmountTTC'), $langs->trans('ColAmountPaid'), $langs->trans('ColAmountRemaining'), $langs->trans('ColStatus'), $langs->trans('ColPayments'));
+				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColAmountHT'), $langs->transnoentities('ColAmountTVA'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColStatus'), $langs->transnoentities('ColPayments'));
 				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'L', 'L');
 				$weights = array(16, 22, 20, 18, 20, 20, 20, 16, 38);
 				$rows = array();
@@ -503,10 +503,10 @@ class ExtraitCompte
 						price($line['paid']),
 						price($line['remaining']),
 						strip_tags($line['status']),
-						$payment_cells ? implode("\n", $payment_cells) : $langs->trans('NoPayments')
+						$payment_cells ? implode("\n", $payment_cells) : $langs->transnoentities('NoPayments')
 					);
 				}
-				$total = array($langs->trans('RowTotal'), '', price($data['total_ht']), price($data['total_tva']), price($data['total_ttc']), price($data['total_paid']), price($data['total_remaining']), '', '');
+				$total = array($langs->transnoentities('RowTotal'), '', price($data['total_ht']), price($data['total_tva']), price($data['total_ttc']), price($data['total_paid']), price($data['total_remaining']), '', '');
 				break;
 		}
 
@@ -532,15 +532,15 @@ class ExtraitCompte
 
 		print '<table class="noborder" width="100%">';
 		print '<tr class="liste_titre">';
-		print '<td>'.$langs->trans('ColDate').'</td>';
-		print '<td>'.$langs->trans('ColReference').'</td>';
-		print '<td>'.$langs->trans('ColAmountHT').'</td>';
-		print '<td>'.$langs->trans('ColAmountTVA').'</td>';
-		print '<td>'.$langs->trans('ColAmountTTC').'</td>';
-		print '<td>'.$langs->trans('ColAmountPaid').'</td>';
-		print '<td>'.$langs->trans('ColAmountRemaining').'</td>';
-		print '<td>'.$langs->trans('ColStatus').'</td>';
-		print '<td>'.$langs->trans('ColPayments').'</td>';
+		print '<td>'.$langs->transnoentities('ColDate').'</td>';
+		print '<td>'.$langs->transnoentities('ColReference').'</td>';
+		print '<td>'.$langs->transnoentities('ColAmountHT').'</td>';
+		print '<td>'.$langs->transnoentities('ColAmountTVA').'</td>';
+		print '<td>'.$langs->transnoentities('ColAmountTTC').'</td>';
+		print '<td>'.$langs->transnoentities('ColAmountPaid').'</td>';
+		print '<td>'.$langs->transnoentities('ColAmountRemaining').'</td>';
+		print '<td>'.$langs->transnoentities('ColStatus').'</td>';
+		print '<td>'.$langs->transnoentities('ColPayments').'</td>';
 		print '</tr>';
 
 		foreach (array_reverse($data['lines']) as $line) {
@@ -563,7 +563,7 @@ class ExtraitCompte
 			print '<td>' . price($line['remaining']) . '</td>';
 			print '<td>' . $line['status'] . '</td>';
 			print '<td>';
-			print $infoPaiement === '' ? $langs->trans('NoPayments') : $infoPaiement;
+			print $infoPaiement === '' ? $langs->transnoentities('NoPayments') : $infoPaiement;
 			print '</td>';
 			print '</tr>';
 		}

@@ -93,6 +93,21 @@ class LangFallbackTest extends TestCase
 		self::assertStringContainsString('Issued on', $langs->trans('ExtractionDate'));
 	}
 
+	public function testFrFrHeaderKeysCarryNoHtmlEntities(): void
+	{
+		global $langs;
+
+		// The PDF/XLSX exports consume the matrix labels raw: trans()
+		// returns HTML entities (R&eacute;f&eacute;rence) which the PDF
+		// prints literally, so the labels must come from transnoentities().
+		$langs->setDefaultLang('fr_FR');
+		$langs->loadLangs(array('extraitcompte@extraitcompte'));
+		foreach (array_merge($this->exportHeaderKeys(), array('ColDueDate', 'ColDaysLate', 'ColLabel')) as $key) {
+			$label = $langs->transnoentities($key);
+			self::assertStringNotContainsString('&', $label, "fr_FR $key still carries HTML entities: the PDF would print them literally");
+		}
+	}
+
 	public function testCardPageLoadsTheModuleLangDomain(): void
 	{
 		// card.php streams the exports before llxHeader(), so it must
