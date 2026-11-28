@@ -13,8 +13,8 @@
  *
  * @phpstan-type ExtraitCompteLine array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}
  * @phan-type ExtraitCompteLine = array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}
- * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
- * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
+ * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
+ * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
  * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
  * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
  */
@@ -77,6 +77,29 @@ class ExtraitCompte
 		global $langs;
 
 		return $langs->transnoentities("AccountExtractTitle", (string) $data['client']->name, dol_print_date($data['actual_start'], 'day'), dol_print_date($data['actual_end'], 'day'));
+	}
+
+	/**
+	 * Currency of the statement amounts (FR-11): the invoice totals and
+	 * the payments are recorded in the main currency of the instance
+	 * ($conf->currency), so every model states it once with its label
+	 * and its ISO code ("Montants en Euros (EUR)" in the document
+	 * language).
+	 *
+	 * @return string Translated currency mention
+	 */
+	public function getCurrencyLine()
+	{
+		global $conf, $langs;
+
+		$code = (string) $conf->currency;
+		$langs->load('dict');
+		$label = $langs->transnoentities('Currency'.$code);
+		if ($label === 'Currency'.$code || $label === '') {
+			$label = $code;
+		}
+
+		return $langs->transnoentities('AmountsInCurrency', $label, $code);
 	}
 
 	/**
@@ -252,30 +275,40 @@ class ExtraitCompte
 					$actual_end = $invoice_date_str;
 				}
 			} else {
-				// Before the start date: the unpaid part feeds the opening
-				// balance of the balanceforward model, and the payments and
-				// credit notes of the period feed its movements.
-				if ($remaining > 0.001) {
-					$opening_balance += $remaining;
+				// Before the start date: the part still unpaid at the start
+				// date feeds the opening balance of the balanceforward
+				// model, and the payments these older invoices receive in
+				// the period feed its movements. The balance at the start
+				// date must not count the payments of the period: they
+				// come back as movements.
+				$paid_before_start = 0.0;
+				foreach ($payment_list as $payment) {
+					if ((string) $payment['date'] < $start_date) {
+						$paid_before_start += (float) $payment['amount'];
+					}
+				}
+				foreach ($credit_list as $credit) {
+					if (substr((string) $credit['date'], 0, 10) < $start_date) {
+						$paid_before_start -= (float) $credit['amount'];
+					}
+				}
+				$remaining_at_start = (float) $invoiceObj->total_ttc - $paid_before_start;
+				if ($remaining_at_start > 0.001) {
+					$opening_balance += $remaining_at_start;
 					$opening_count++;
 				}
+				// A discount consumed on one of these older invoices
+				// appears as a payment line of the target invoice (Dolibarr
+				// lists the consumed discounts as payments), so the older
+				// credit notes add no movement of their own.
 				foreach ($payment_list as $payment) {
 					if ((string) $payment['date'] >= $start_date) {
 						$opening_events[] = array(
 							'ts' => (int) strtotime((string) $payment['date']),
 							'date' => dol_print_date((string) $payment['date'], 'day'),
 							'label' => $langs->transnoentities('PaymentMovement', (string) $payment['ref']),
-							'amount' => -(float) $payment['amount']
-						);
-					}
-				}
-				foreach ($credit_list as $credit) {
-					if (substr((string) $credit['date'], 0, 10) >= $start_date) {
-						$opening_events[] = array(
-							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
-							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
-							'label' => $langs->transnoentities('CreditNoteMovement', (string) $credit['ref']),
-							'amount' => -(float) $credit['amount']
+							'amount' => -(float) $payment['amount'],
+							'ref' => (string) $payment['ref']
 						);
 					}
 				}
@@ -329,6 +362,7 @@ class ExtraitCompte
 
 		print '<div id="extraitcompte-tab-content">';
 		print '<h1>' . $this->getStatementTitle($data) . '</h1>';
+		print '<div class="opacitymedium">' . $this->getCurrencyLine() . '</div>';
 
 		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging') : array($model);
 		foreach ($models as $one_model) {
@@ -382,8 +416,18 @@ class ExtraitCompte
 				);
 
 				// Movements of the period: the invoices of the period with
-				// their payments and credit notes, plus the payments and
-				// credit notes of the older invoices received in the period.
+				// their payments, plus the payments the older invoices
+				// receive in the period. A credit note is carried by its
+				// own invoice row, and the discount it consumes appears
+				// once, as the payment line of the target invoice: the
+				// discount lines of the period (their reference is the
+				// credit note of the period) are already carried by that
+				// credit note row, and the credit notes of the period add
+				// no movement of their own.
+				$refs = array();
+				foreach ($data['lines'] as $line) {
+					$refs[$line['ref']] = true;
+				}
 				$events = array();
 				foreach ($data['lines'] as $line) {
 					$events[] = array(
@@ -393,6 +437,11 @@ class ExtraitCompte
 						'amount' => $line['total_ttc']
 					);
 					foreach ($line['payments'] as $payment) {
+						if (isset($refs[$payment['ref']])) {
+							// Discount of a credit note of the period: the
+							// credit note row already carries its amount.
+							continue;
+						}
 						$events[] = array(
 							'ts' => (int) strtotime((string) $payment['date']),
 							'date' => dol_print_date((string) $payment['date'], 'day'),
@@ -400,16 +449,13 @@ class ExtraitCompte
 							'amount' => -(float) $payment['amount']
 						);
 					}
-					foreach ($line['credits'] as $credit) {
-						$events[] = array(
-							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
-							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
-							'label' => $langs->transnoentities('CreditNoteMovement', $credit['ref']),
-							'amount' => -(float) $credit['amount']
-						);
-					}
 				}
 				foreach ($data['opening_events'] as $event) {
+					if (isset($event['ref'], $refs[$event['ref']])) {
+						// Same rule for the older invoices paid in the period
+						// with a credit note of the period.
+						continue;
+					}
 					$events[] = $event;
 				}
 
@@ -499,7 +545,7 @@ class ExtraitCompte
 				// classic: per-invoice detail, the historical view
 				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColAmountHT'), $langs->transnoentities('ColAmountTVA'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColStatus'), $langs->transnoentities('ColPayments'));
 				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'L', 'L');
-				$weights = array(15, 16, 17, 19, 18, 19, 19, 11, 56);
+				$weights = array(15, 17, 17, 19, 18, 19, 19, 12, 54);
 				$rows = array();
 				foreach (array_reverse($data['lines']) as $line) {
 					$payment_cells = array();

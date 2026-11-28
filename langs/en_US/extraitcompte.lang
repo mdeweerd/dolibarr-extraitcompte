@@ -15,6 +15,7 @@ Copy = Copy
 CopiedToClipboard = Copied to clipboard!
 ReportPeriodInfo = Report period: %s to %s
 ExtractionDate = Issued on %s
+AmountsInCurrency = Amounts in %s (%s)
 AdjustedToIncludeUnpaidInvoices = Adjusted to include unpaid invoices
 
 # Statement models (FR-8)
@@ -62,4 +63,3 @@ OpeningBalance = Balance as of %s
 ClosingBalance = Closing balance
 InvoiceMovement = Invoice %s
 PaymentMovement = Payment %s
-CreditNoteMovement = Credit note %s

@@ -113,6 +113,45 @@
       its labels and grows when one wraps (Jours de retard), so a
       title never lands in the data rows; the row height estimates
       the wrapped lines of every cell segment.
+- [ ] Running balance of the balanceforward model and classic column
+      widths, from the real account of a client with credit notes
+      (issue #4 follow-up).
+      Done: the opening balance carries the part of the older invoices
+      still unpaid at the start date, and their payments received in
+      the period become movements of the period (the previous balance
+      counted the remaining at the extraction date, which already
+      included those payments: a double count on the reference
+      account); a credit note of the period is carried by
+      its own invoice row and the discount it consumes appears once,
+      as the payment line of the target invoice (the dispatch of an
+      avoir was counted up to three times: its invoice row, its
+      credit event and its payment line); the closing balance now
+      matches the classic, openitem and aging models (verified on a
+      real client account, figures redacted). The classic
+      report widens the reference and status columns (17 and 12 mm,
+      the payments column narrows to 54 mm): an invoice reference
+      and a status label never lose a character.
+
+- [ ] Currency of the amounts on every statement surface, from the
+      same client reports (issue #4 follow-up).
+      Done: getCurrencyLine() states the main currency of the instance
+      with the label of the core dict translations and its ISO code
+      (Montants en Euros (EUR)); the page prints it under the title,
+      the head of every PDF page and the A5 row of every XLSX sheet
+      carry it (FR-11).
+
+- [ ] Instance test of the running balance amounts, from the same
+      follow-up (issue #4).
+      Done: test/phpunit/BalanceForwardAmountsTest.php seeds a third
+      party through the core classes with the regression account of
+      the balance fix (an older invoice paid inside the period, a
+      settled older invoice, a partially paid invoice of the period,
+      a credit note consumed as a discount) and asserts the opening
+      balance, the movements counted once, the running balances
+      cent-exact and the closing balance equal to the classic total
+      remaining due (NFR-6); the fixture deletes everything it
+      created. The statement is a financial document its reader
+      relies on in court.
 
 ## Later / on demand
 
