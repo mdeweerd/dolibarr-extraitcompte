@@ -69,6 +69,7 @@ return [
 		// Parsed for context, excluded from analysis below.
 		'dolibarr/htdocs/core',
 		'dolibarr/htdocs/societe/class',
+		'dolibarr/htdocs/user/class',
 		'dolibarr/htdocs/compta/facture/class',
 		'dolibarr/htdocs/compta/paiement/class',
 		// Exports: the PDF and XLSX libraries of the core (TCPDF,

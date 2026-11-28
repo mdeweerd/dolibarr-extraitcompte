@@ -86,6 +86,11 @@
       comments, @phpstan-type for PHPStan and @phan-type for Phan
       (both single line, the Phan form with the = sign); the plain
       @param/@return annotations stay readable by either analyser.
+      The same run lifted the two findings that were left:
+      dolibarr/htdocs/user/class is now parsed for context (the User
+      class behind the $user global of the page), and the matrix
+      variables of getTableMatrix are initialized before the switch
+      because no analyser proves the assignment on every path.
 
 ## Later / on demand
 

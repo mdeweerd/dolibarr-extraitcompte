@@ -341,6 +341,14 @@ class ExtraitCompte
 	{
 		global $langs;
 
+		// Initialized up front: the analysers cannot prove that the
+		// switch below assigns them on every path.
+		$columns = array();
+		$aligns = array();
+		$weights = array();
+		$rows = array();
+		$total = array();
+
 		switch ($model) {
 			case 'balanceforward':
 				$columns = array($langs->trans('ColDate'), $langs->trans('ColLabel'), $langs->trans('ColDebit'), $langs->trans('ColCredit'), $langs->trans('ColBalance'));
