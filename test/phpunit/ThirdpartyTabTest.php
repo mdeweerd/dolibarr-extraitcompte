@@ -128,7 +128,7 @@ class ThirdpartyTabTest extends TestCase
 			.' user->admin='.(int) $user->admin
 			.' isModEnabled='.(isModEnabled('extraitcompte') ? 'yes' : 'no')
 			.' rights->extraitcompte='.(isset($user->rights->extraitcompte) ? json_encode($user->rights->extraitcompte) : 'unset')
-			'; '.implode(';', $rows);
+			.'; '.implode(';', $rows);
 	}
 
 	/**
