@@ -36,6 +36,16 @@
       Acceptance: one process per file, everything touched restored in
       tearDown, no assertion on hardcoded rowids of the reference
       dataset.
+      Done (first file, issue #6): test/phpunit/ThirdpartyTabTest.php
+      bootstraps against the CI instance the way
+      .ci/scripts/activate-module.php does (master.inc.php, user 1)
+      and covers the thirdparty tab: present for the granted user,
+      absent without the module right, and an activation replay
+      refreshes the tab condition of llx_const that an older
+      descriptor version left (Dolibarr never refreshes the row
+      itself, which is how an upgraded instance lost its tab);
+      the module init() drops its own _TABS_ rows before _init()
+      replays insert_tabs().
 
 ## Phase 2 - Port backlog
 

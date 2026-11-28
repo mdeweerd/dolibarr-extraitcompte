@@ -38,7 +38,10 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
 
 - FR-1 Third-party tab "ExtraitCompte" on every societe card
   (descriptor tabs), gated by the module read right, pointing to
-  /extraitcompte/card.php?id=__ID__.
+  /extraitcompte/card.php?id=__ID__. The tab condition lives in a
+  llx_const row that Dolibarr never refreshes, so the module
+  activation rewrites it with the condition of the current descriptor
+  (an instance upgraded from an older version keeps its tab).
 - FR-2 Account extract page (card.php): invoices and payments of the
   client from a start date, with the running balance
   (class/ExtraitCompte.class.php, displayExtraitCompte).
@@ -76,8 +79,9 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
 
 ## Non-functional requirements
 
-- NFR-1 Activation replay: activating an already-activated module is a
-  no-op without error.
+- NFR-1 Activation replay: activating an already-activated module
+  replays without error; it rewrites the module tab constants so they
+  match the current descriptor, and it stays otherwise idempotent.
 - NFR-2 CSRF: every POST form carries the token; the export actions
   check the token before streaming.
 - NFR-3 Translations: every UI string in the lang files (fr_FR first,

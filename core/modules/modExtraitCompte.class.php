@@ -76,9 +76,27 @@ class modExtraitCompte extends DolibarrModules
 
     public function init($options = '')
     {
-        $sql = array();
+        // Dolibarr never refreshes an existing tab row of llx_const:
+        // insert_tabs() tolerates a duplicate row and delete_tabs()
+        // removes only the rows of the current entity, so the tab
+        // declared with 'entity' => 0 keeps the condition of the
+        // version that was first activated forever (issue #6: an
+        // instance upgraded from the pre-17 right layout kept
+        // hasRight("extraitcompte", "extraitcompte", "read") and lost
+        // its tab although the current right was granted). The module
+        // owns its tab constants: it drops them before _init() replays
+        // insert_tabs(), so every activation writes the condition of
+        // the current descriptor.
+        $err = 0;
+        $sql = "DELETE FROM ".MAIN_DB_PREFIX."const"
+            ." WHERE name LIKE '".$this->db->escape($this->const_name)."_TABS%'";
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            $err++;
+        }
 
-        return $this->_init($sql, $options);
+        return $this->_init(array(), $options) + $err;
     }
 
     public function remove($options = '')
