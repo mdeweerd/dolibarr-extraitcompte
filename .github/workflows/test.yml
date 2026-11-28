@@ -218,7 +218,7 @@ jobs:
         run: |
           set -uo pipefail
           if [ ! -s phpunit-tests.log ]; then exit 0; fi
-          grep -aE '✘|Failed test files|Fatal error|Parse error|Uncaught|FAILURES|No tests executed' phpunit-tests.log | head -12 > /tmp/phpunit-lines.log || true
+          grep -aE '✘|Failed test files|Fatal error|Parse error|Uncaught|FAILURES|No tests executed|Failed asserting| │ |Exception|Error:' phpunit-tests.log | head -30 > /tmp/phpunit-lines.log || true
           if [ ! -s /tmp/phpunit-lines.log ]; then tail -12 phpunit-tests.log > /tmp/phpunit-lines.log; fi
           cut -c1-400 /tmp/phpunit-lines.log | while IFS= read -r line; do printf '::error::%s\n' "${line}"; done
       # The pages of the module have to open: 200, no PHP error in the
