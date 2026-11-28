@@ -279,8 +279,25 @@ class BalanceForwardAmountsTest extends TestCase
 		$societe = new Societe(self::$db);
 		$societe->name = 'ExtraitCompte Amounts Test';
 		$societe->client = 1;
+		// The customer code check of Societe::create() runs through the
+		// numbering module of the instance (SOCIETE_CODECLIENT_ADDON),
+		// and an instance that requires a customer code
+		// (MAIN_COMPANY_CODE_ALWAYS_REQUIRED, the demo data of the CI
+		// does) rejects a customer without one: build it the way
+		// societe/card.php fills the creation form.
+		$module = getDolGlobalString('SOCIETE_CODECLIENT_ADDON');
+		if ($module) {
+			dol_include_once('/core/modules/societe/'.$module.'.php');
+			$mod = new $module(self::$db);
+			$next = $mod->getNextValue($societe, 0);
+			if (is_string($next) && $next !== '') {
+				$societe->code_client = $next;
+			} elseif (getDolGlobalString('MAIN_COMPANY_CODE_ALWAYS_REQUIRED') || empty($mod->code_null)) {
+				$societe->code_client = 'ECAMOUNTS';
+			}
+		}
 		$result = $societe->create($user);
-		self::assertGreaterThan(0, $result, 'cannot create the thirdparty: '.(string) $societe->error);
+		self::assertGreaterThan(0, $result, 'cannot create the thirdparty: '.implode(', ', array_filter(array_merge(array((string) $societe->error), (array) $societe->errors))));
 		self::$socid = (int) $result;
 
 		// Pre-period invoice still due at the start date, paid inside
