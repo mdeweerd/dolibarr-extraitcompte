@@ -102,6 +102,18 @@
       variables of getTableMatrix are initialized before the switch
       because no analyser proves the assignment on every path.
 
+- [ ] Display polish of the statement tables, from the real PDF pages
+      (issue #4 follow-up).
+      Done: the classic matrix narrows the other columns so each
+      payment and credit note fits on one line of the payments
+      column; every displayed amount is rounded at the total
+      precision of the instance (price2num 'MT'), so a fully paid
+      invoice shows 0,00 instead of the 0,00000000 that price()
+      produces from a float residue; the PDF header band measures
+      its labels and grows when one wraps (Jours de retard), so a
+      title never lands in the data rows; the row height estimates
+      the wrapped lines of every cell segment.
+
 ## Later / on demand
 
 - A matrix leg on another Dolibarr series, if the module must support
