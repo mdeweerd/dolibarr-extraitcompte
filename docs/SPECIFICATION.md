@@ -72,7 +72,12 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
 - FR-9 PDF export: a button on the page streams a PDF built with the
   core PDF structures (pdf.lib.php, TCPDF, pdf_pagefoot), one model
   report per page, with the "under all reserves" statement
-  (StatementUnderReserve) in the head of every page.
+  (StatementUnderReserve) in the head of every page. The classic
+  report prints every payment and credit note of an invoice on its own
+  line in the payments column: the other columns are narrowed so a
+  payment line fits without wrapping. A column header that wraps
+  enlarges the header band of the table, never the data rows: the band
+  grows and the data always start below the tallest header.
 - FR-10 XLSX export: a button on the page streams a spreadsheet built
   with the core PhpSpreadsheet, one sheet per model, the reserve
   statement under the sheet title.
@@ -90,6 +95,11 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   from generated baselines, scanning the core TCPDF, TCPDI and
   PhpSpreadsheet trees for symbols), instance tests and page smoke
   against a real Dolibarr - see .github/workflows.
+- NFR-5 Amount display: every amount displayed by the statement (page
+  and exports) is rounded at the total precision of the instance
+  (price2num 'MT'); a fully paid invoice whose float difference
+  leaves a residue shows 0,00, never the 0,00000000 that price()
+  produces from that residue.
 
 ## Acceptance criteria summary
 

@@ -80,6 +80,21 @@ class ExtraitCompte
 	}
 
 	/**
+	 * Format an amount at the total precision of the instance: the
+	 * difference of two equal floats can leave a tiny residue (a paid
+	 * invoice at 1e-13), and price() then extends the decimals of the
+	 * value instead of rounding the residue away (0,00000000 for a
+	 * fully paid invoice instead of 0,00).
+	 *
+	 * @param mixed $amount Amount to format
+	 * @return string Amount formatted at the total precision
+	 */
+	private function priceTot($amount)
+	{
+		return price((float) price2num((float) $amount, 'MT'));
+	}
+
+	/**
 	 * Prepare the account statement data of a client.
 	 *
 	 * @param int $client_id Thirdparty id
@@ -363,7 +378,7 @@ class ExtraitCompte
 					$langs->transnoentities('OpeningBalance', dol_print_date($data['start'], 'day')),
 					'',
 					'',
-					price($balance)
+					$this->priceTot($balance)
 				);
 
 				// Movements of the period: the invoices of the period with
@@ -412,20 +427,20 @@ class ExtraitCompte
 						$balance += $event['amount'];
 						if ($event['amount'] >= 0.0) {
 							$debit += $event['amount'];
-							$rows[] = array($event['date'], $event['label'], price($event['amount']), '', price($balance));
+							$rows[] = array($event['date'], $event['label'], $this->priceTot($event['amount']), '', $this->priceTot($balance));
 						} else {
 							$credit += -$event['amount'];
-							$rows[] = array($event['date'], $event['label'], '', price(-$event['amount']), price($balance));
+							$rows[] = array($event['date'], $event['label'], '', $this->priceTot(-$event['amount']), $this->priceTot($balance));
 						}
 					}
 				}
 
-				$total = array($langs->transnoentities('ClosingBalance'), '', price($debit), price($credit), price($balance));
+				$total = array($langs->transnoentities('ClosingBalance'), '', $this->priceTot($debit), $this->priceTot($credit), $this->priceTot($balance));
 				break;
 			case 'openitem':
 				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColDaysLate'));
 				$aligns = array('L', 'L', 'L', 'R', 'R', 'R', 'R');
-				$weights = array(18, 28, 18, 26, 26, 26, 14);
+				$weights = array(22, 30, 22, 27, 27, 32, 30);
 				$rows = array();
 				$total_remaining = 0.0;
 				$today = time();
@@ -442,13 +457,13 @@ class ExtraitCompte
 						dol_print_date($line['date'], 'day'),
 						$line['ref'],
 						dol_print_date($line['due'], 'day'),
-						price($line['total_ttc']),
-						price($line['paid']),
-						price($line['remaining']),
+						$this->priceTot($line['total_ttc']),
+						$this->priceTot($line['paid']),
+						$this->priceTot($line['remaining']),
 						$days_late > 0 ? (string) $days_late : '-'
 					);
 				}
-				$total = array($langs->transnoentities('ColTotalDue'), '', '', '', '', price($total_remaining), '');
+				$total = array($langs->transnoentities('ColTotalDue'), '', '', '', '', $this->priceTot($total_remaining), '');
 				break;
 			case 'aging':
 				$columns = array($langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColNotDue'), $langs->transnoentities('ColDays1to30'), $langs->transnoentities('ColDays31to60'), $langs->transnoentities('ColDays61to90'), $langs->transnoentities('ColDaysOver90'), $langs->transnoentities('ColTotalDue'));
@@ -475,38 +490,38 @@ class ExtraitCompte
 					}
 					$sums[$bucket] += $line['remaining'];
 					$cells = array($line['ref'], dol_print_date($line['due'], 'day'), '', '', '', '', '', '');
-					$cells[2 + $bucket] = price($line['remaining']);
+					$cells[2 + $bucket] = $this->priceTot($line['remaining']);
 					$rows[] = $cells;
 				}
-				$total = array($langs->transnoentities('RowTotal'), '', price($sums[0]), price($sums[1]), price($sums[2]), price($sums[3]), price($sums[4]), price($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
+				$total = array($langs->transnoentities('RowTotal'), '', $this->priceTot($sums[0]), $this->priceTot($sums[1]), $this->priceTot($sums[2]), $this->priceTot($sums[3]), $this->priceTot($sums[4]), $this->priceTot($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
 				break;
 			default:
 				// classic: per-invoice detail, the historical view
 				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColAmountHT'), $langs->transnoentities('ColAmountTVA'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColStatus'), $langs->transnoentities('ColPayments'));
 				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'L', 'L');
-				$weights = array(16, 22, 20, 18, 20, 20, 20, 16, 38);
+				$weights = array(15, 16, 17, 19, 18, 19, 19, 11, 56);
 				$rows = array();
 				foreach (array_reverse($data['lines']) as $line) {
 					$payment_cells = array();
 					foreach ($line['payments'] as $payment) {
-						$payment_cells[] = $payment['ref'].' - '.dol_print_date($payment['date'], 'day').' - '.price($payment['amount']);
+						$payment_cells[] = $payment['ref'].' - '.dol_print_date($payment['date'], 'day').' - '.$this->priceTot($payment['amount']);
 					}
 					foreach ($line['credits'] as $credit) {
-						$payment_cells[] = $credit['ref'].' - '.dol_print_date(substr($credit['date'], 0, 10), 'day').' - '.price(-$credit['amount']);
+						$payment_cells[] = $credit['ref'].' - '.dol_print_date(substr($credit['date'], 0, 10), 'day').' - '.$this->priceTot(-$credit['amount']);
 					}
 					$rows[] = array(
 						dol_print_date($line['date'], 'day'),
 						$line['ref'],
-						price($line['total_ht']),
-						price($line['total_tva']),
-						price($line['total_ttc']),
-						price($line['paid']),
-						price($line['remaining']),
+						$this->priceTot($line['total_ht']),
+						$this->priceTot($line['total_tva']),
+						$this->priceTot($line['total_ttc']),
+						$this->priceTot($line['paid']),
+						$this->priceTot($line['remaining']),
 						strip_tags($line['status']),
 						$payment_cells ? implode("\n", $payment_cells) : $langs->transnoentities('NoPayments')
 					);
 				}
-				$total = array($langs->transnoentities('RowTotal'), '', price($data['total_ht']), price($data['total_tva']), price($data['total_ttc']), price($data['total_paid']), price($data['total_remaining']), '', '');
+				$total = array($langs->transnoentities('RowTotal'), '', $this->priceTot($data['total_ht']), $this->priceTot($data['total_tva']), $this->priceTot($data['total_ttc']), $this->priceTot($data['total_paid']), $this->priceTot($data['total_remaining']), '', '');
 				break;
 		}
 
@@ -547,20 +562,20 @@ class ExtraitCompte
 			// Payments and credit notes under the invoice
 			$infoPaiement = '';
 			foreach ($line['payments'] as $payment) {
-				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".dol_print_date($payment['date'], 'day') . '</b> - '.price($payment['amount']).'</div>';
+				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".dol_print_date($payment['date'], 'day') . '</b> - '.$this->priceTot($payment['amount']).'</div>';
 			}
 			foreach ($line['credits'] as $credit) {
-				$infoPaiement .= '<div>'. $credit['ref'] ." - <b>".dol_print_date(substr($credit['date'], 0, 10), 'day') . '</b> - '.price(-$credit['amount']).'</div>';
+				$infoPaiement .= '<div>'. $credit['ref'] ." - <b>".dol_print_date(substr($credit['date'], 0, 10), 'day') . '</b> - '.$this->priceTot(-$credit['amount']).'</div>';
 			}
 
 			print '<tr>';
 			print '<td>' . dol_print_date($line['date'], 'day') . '</td>';
 			print '<td>' . $line['ref'] . '</td>';
-			print '<td>' . price($line['total_ht']) . '</td>';
-			print '<td>' . price($line['total_tva']) . '</td>';
-			print '<td>' . price($line['total_ttc']) . '</td>';
-			print '<td>' . price($line['paid']) . '</td>';
-			print '<td>' . price($line['remaining']) . '</td>';
+			print '<td>' . $this->priceTot($line['total_ht']) . '</td>';
+			print '<td>' . $this->priceTot($line['total_tva']) . '</td>';
+			print '<td>' . $this->priceTot($line['total_ttc']) . '</td>';
+			print '<td>' . $this->priceTot($line['paid']) . '</td>';
+			print '<td>' . $this->priceTot($line['remaining']) . '</td>';
 			print '<td>' . $line['status'] . '</td>';
 			print '<td>';
 			print $infoPaiement === '' ? $langs->transnoentities('NoPayments') : $infoPaiement;

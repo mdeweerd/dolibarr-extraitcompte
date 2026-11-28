@@ -270,10 +270,25 @@ class ExtraitCompteExport
 		$pdf->SetFillColor(220, 220, 220);
 		$pdf->SetDrawColor(150, 150, 150);
 		$pdf->SetFont('', 'B', $font_size);
+
+		// Lines each label needs at its column width (the cell padding
+		// kept aside): a wrapped header must never write over the first
+		// data row, so the header band is as tall as the tallest label
+		// and the shorter labels are padded to keep the grid aligned.
+		$headerlines = array();
+		$maxlines = 1;
 		foreach ($matrix['columns'] as $i => $label) {
-			$pdf->MultiCell($widths[$i], 5, $langs->convToOutputCharset($label), 1, 'C', true, 0);
+			$need = (float) $pdf->GetStringWidth($langs->convToOutputCharset($label));
+			$headerlines[$i] = max(1, (int) ceil($need / max(1.0, $widths[$i] - 2.0)));
+			$maxlines = max($maxlines, $headerlines[$i]);
 		}
-		$pdf->SetXY($this->marge_gauche, $pdf->GetY() + 5);
+
+		$tab_top = $pdf->GetY();
+		foreach ($matrix['columns'] as $i => $label) {
+			$text = str_repeat("\n", $maxlines - $headerlines[$i]).$langs->convToOutputCharset($label);
+			$pdf->MultiCell($widths[$i], 5, $text, 1, 'C', true, 0);
+		}
+		$pdf->SetXY($this->marge_gauche, $tab_top + $maxlines * 5);
 	}
 
 	/**
@@ -323,13 +338,16 @@ class ExtraitCompteExport
 		foreach ($allrows as $index => $row) {
 			$is_total = ($index == count($allrows) - 1);
 
-			// Row height from the tallest cell: cell lines plus a wrap
-			// estimate from the column width
+			// Row height from the tallest cell: every segment of the
+			// cell (the explicit line breaks included), with a wrap
+			// estimate from the column width at the font size
 			$height = 4.0;
 			foreach ($row as $i => $cell) {
-				$chars = max(8, (int) ($widths[$i] * 2.2));
-				$lines = substr_count((string) $cell, "\n") + 1;
-				$lines = max($lines, (int) ceil(strlen((string) $cell) / $chars));
+				$chars = max(4, (int) (($widths[$i] - 2.0) * 5.15 / max(6, $font_size)));
+				$lines = 0;
+				foreach (explode("\n", (string) $cell) as $segment) {
+					$lines += max(1, (int) ceil(strlen($segment) / $chars));
+				}
 				$height = max($height, $lines * 3.0 + 1.0);
 			}
 
