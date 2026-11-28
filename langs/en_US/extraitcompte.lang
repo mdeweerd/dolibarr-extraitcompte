@@ -3,7 +3,7 @@
 # Module
 #
 Module104201Name = Extrait Compte
-Module104201Desc = Module to generate account extract for a client
+Module104201Desc = Module to generate an account extract for a client
 
 # Generic
 ExtraitCompte = Account Extract
@@ -15,3 +15,50 @@ Copy = Copy
 CopiedToClipboard = Copied to clipboard!
 ReportPeriodInfo = Report period: %s to %s
 AdjustedToIncludeUnpaidInvoices = Adjusted to include unpaid invoices
+
+# Statement models (FR-8)
+ModelSelection = Model
+ModelClassic = Invoice detail
+ModelBalanceforward = Running balance
+ModelOpenitem = Open invoices
+ModelAging = Aging report
+ModelAll = All models
+DefaultModel = Default statement model
+ErrorBadStatementModel = Unknown statement model
+
+# Exports (FR-9, FR-10)
+ExportPdf = PDF export
+ExportXlsx = XLSX export
+StatementUnderReserve = Statement issued under all reserves, subject to errors and omissions
+
+# Table columns and rows
+ColDate = Date
+ColReference = Reference
+ColLabel = Label
+ColAmountHT = Amount excl. tax
+ColAmountTVA = VAT amount
+ColAmountTTC = Amount incl. tax
+ColAmountPaid = Paid amount
+ColAmountRemaining = Remaining due
+ColStatus = Status
+ColPayments = Payments
+ColDebit = Debit
+ColCredit = Credit
+ColBalance = Balance
+ColDueDate = Due date
+ColDaysLate = Days late
+ColNotDue = Not due
+ColDays1to30 = 1-30 d
+ColDays31to60 = 31-60 d
+ColDays61to90 = 61-90 d
+ColDaysOver90 = 90+ d
+ColTotalDue = Total due
+RowTotal = Total
+NoPayments = No payment
+
+# Movements of the balance forward model
+OpeningBalance = Balance as of %s
+ClosingBalance = Closing balance
+InvoiceMovement = Invoice %s
+PaymentMovement = Payment %s
+CreditNoteMovement = Credit note %s

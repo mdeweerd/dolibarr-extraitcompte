@@ -2,12 +2,30 @@
 /* Copyright (C) 2025-2026	MDW	<mdeweerd@users.noreply.github.com>
  */
 
+/**
+ * \file    class/ExtraitCompte.class.php
+ * \brief   Account statement of a third party: data preparation and
+ *          statement models.
+ */
+
+/**
+ * Account statement of a third party.
+ *
+ * @phpstan-type ExtraitCompteLine array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}
+ * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
+ */
 class ExtraitCompte
 {
 	/**
 	 * @var DoliDB Database handler
 	 */
 	public $db;
+
+	/**
+	 * Statement codes, in selection order.
+	 */
+	public const MODELS = array('classic', 'balanceforward', 'openitem', 'aging', 'all');
 
 	/**
 	 * @param DoliDB $db Database handler
@@ -18,16 +36,60 @@ class ExtraitCompte
 	}
 
 	/**
-	 * Display the account extract for a client
+	 * Statement models with their translated labels.
+	 *
+	 * @return array<string,string> Statement code => label
+	 */
+	public function getModels()
+	{
+		global $langs;
+
+		$models = array();
+		foreach (self::MODELS as $code) {
+			$models[$code] = $langs->trans('Model'.ucfirst($code));
+		}
+
+		return $models;
+	}
+
+	/**
+	 * Whether a statement code is known.
+	 *
+	 * @param string $model Statement code
+	 * @return bool True when the code is a known statement
+	 */
+	public function isKnownModel($model)
+	{
+		return in_array($model, self::MODELS, true);
+	}
+
+	/**
+	 * Title of the statement (client, actual period).
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @return string Translated title
+	 */
+	public function getStatementTitle($data)
+	{
+		global $langs;
+
+		return $langs->trans("AccountExtractTitle", (string) $data['client']->name, dol_print_date($data['actual_start'], 'day'), dol_print_date($data['actual_end'], 'day'));
+	}
+
+	/**
+	 * Prepare the account statement data of a client.
 	 *
 	 * @param int $client_id Thirdparty id
 	 * @param string|null $start_date Start date filter (YYYY-MM-DD)
 	 * @param string|bool $all_dates "1" or true to show all dates
-	 * @return void
+	 * @param string $model Statement code (the backtrack rule does not
+	 *                     apply to balanceforward, which carries the
+	 *                     older unpaid as its opening balance instead)
+	 * @return ExtraitCompteData|false Data of the statement, false when the thirdparty cannot be fetched
 	 */
-	public function displayExtraitCompte($client_id, $start_date = null, $all_dates = false)
+	public function prepareExtraitCompte($client_id, $start_date = null, $all_dates = false, $model = 'classic')
 	{
-		global $langs, $conf;
+		global $langs;
 
 		require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 		require_once DOL_DOCUMENT_ROOT.'/societe/class/client.class.php';
@@ -40,7 +102,7 @@ class ExtraitCompte
 		$client = new Societe($this->db);
 		if ($client->fetch($client_id) < 0) {
 			setEventMessages($client->error, $client->errors, 'errors');
-			return;
+			return false;
 		}
 
 		// If "All" button was clicked, use a very early date
@@ -51,8 +113,8 @@ class ExtraitCompte
 			$start_date = $this->getFirstDayOfPreviousTrimester();
 		} else {
 			// Ensure date is in YYYY-MM-DD format (HTML5 date input already provides this)
-			$start_date = preg_replace('/[^0-9\\-]/', '', $start_date);
-			if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $start_date)) {
+			$start_date = preg_replace('/[^0-9\-]/', '', $start_date);
+			if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $start_date)) {
 				$start_date = $this->getFirstDayOfPreviousTrimester();
 			}
 		}
@@ -63,75 +125,45 @@ class ExtraitCompte
 
 		if (!is_array($all_invoices)) {
 			setEventMessages($facture_static->error, $facture_static->errors, 'errors');
-			return;
+			return false;
 		}
 
-		// Find the earliest unpaid invoice date that is incomplete and not abandoned
-		$earliest_unpaid_date = $this->findEarliestUnpaidInvoiceDate($all_invoices);
-
-		// Apply backtrack rule: if there's an unpaid invoice older than start_date, adjust start_date
-		// $earliest_unpaid_date is a timestamp, $start_date is a string in YYYY-MM-DD format
-		if ($earliest_unpaid_date && $start_date && $earliest_unpaid_date < strtotime($start_date)) {
-			$start_date = dol_print_date($earliest_unpaid_date, '%Y-%m-%d');
+		// Apply backtrack rule: if there's an unpaid invoice older than
+		// start_date, adjust start_date - except for the balanceforward
+		// model, which keeps the requested start date and carries the
+		// older unpaid as its opening balance.
+		if ($model != 'balanceforward') {
+			$earliest_unpaid_date = $this->findEarliestUnpaidInvoiceDate($all_invoices);
+			// $earliest_unpaid_date is a timestamp, $start_date is a string in YYYY-MM-DD format
+			if ($earliest_unpaid_date && $start_date && $earliest_unpaid_date < strtotime($start_date)) {
+				$start_date = dol_print_date($earliest_unpaid_date, '%Y-%m-%d');
+			}
 		}
 
 		$end_date = date('Y-m-d');
 
-		// Filter invoices by start date and track actual date range
-		$invoices = array();
-		$actual_start_date = null;
-		$actual_end_date = null;
+		$lines = array();
+		$opening_balance = 0.0;
+		$opening_count = 0;
+		$opening_events = array();
+		$total_ht = 0.0;
+		$total_tva = 0.0;
+		$total_ttc = 0.0;
+		$total_paid = 0.0;
+		$total_remaining = 0.0;
+		$actual_start = null;
+		$actual_end = null;
+
 		foreach ($all_invoices as $invoice) {
-			$invoiceObj = new Facture($this->db);
-			if ($invoiceObj->fetch($invoice['id']) >= 0) {
-				$invoice_date = $invoiceObj->date;
-				// Normalize date for comparison (handle both string and timestamp)
-				$invoice_date_str = is_numeric($invoice_date) ? date('Y-m-d', (int)$invoice_date) : (string)$invoice_date;
-				if ($all_dates || $invoice_date_str >= $start_date) {
-					$invoices[] = $invoice;
-					// Track actual date range from filtered invoices
-					if ($actual_start_date === null || $invoice_date_str < $actual_start_date) {
-						$actual_start_date = $invoice_date_str;
-					}
-					if ($actual_end_date === null || $invoice_date_str > $actual_end_date) {
-						$actual_end_date = $invoice_date_str;
-					}
-				}
-			}
-		}
-
-		// If no invoices found, use filter dates
-		if (empty($invoices)) {
-			$actual_start_date = $start_date;
-			$actual_end_date = $end_date;
-		} elseif ($actual_start_date === null || $actual_end_date === null) {
-			// Fallback to filter dates if tracking failed
-			$actual_start_date = $start_date;
-			$actual_end_date = $end_date;
-		}
-
-		// Display the extract
-		print '<div id="extraitcompte-tab-content">';
-		print '<h1>' . $langs->trans("AccountExtractTitle", (string)$client->name, dol_print_date($actual_start_date, 'day'), dol_print_date($actual_end_date, 'day')) . '</h1>';
-		print '<table class="noborder" width="100%">';
-		print '<tr class="liste_titre">';
-		print '<td>Date</td>';
-		print '<td>Référence</td>';
-		print '<td>Montant HT</td>';
-		print '<td>Montant TVA</td>';
-		print '<td>Montant TTC</td>';
-		print '<td>Montant Payé</td>';
-		print '<td>Montant Restant Dû</td>';
-		print '<td>Statut</td>';
-		print '<td>Paiements</td>';
-		print '</tr>';
-
-		foreach (array_reverse($invoices) as $invoice) {
 			$invoiceObj = new Facture($this->db);
 			if ($invoiceObj->fetch($invoice['id']) < 0) {
 				setEventMessages($invoiceObj->error, $invoiceObj->errors, 'errors');
 				continue;
 			}
+
+			// Normalize date for comparison (handle both string and timestamp)
+			$invoice_date_str = is_numeric($invoiceObj->date) ? date('Y-m-d', (int) $invoiceObj->date) : (string) $invoiceObj->date;
+			$in_period = $invoice_date_str >= $start_date;
 
 			// Fetch payments for the invoice
 			$payments = $invoiceObj->getListOfPayments();
@@ -142,64 +174,431 @@ class ExtraitCompte
 			}
 
 			// Calculate paid amounts
-			$paid = 0;
-			$infoPaiement = '';
+			$paid = 0.0;
+			$payment_list = array();
 			foreach ($payments as $payment) {
-				$paid += $payment['amount'];
-				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".dol_print_date($payment['date'], 'day') . '</b> - '.price($payment['amount']).'</div>';
+				$amount = (float) $payment['amount'];
+				$paid += $amount;
+				$payment_list[] = array('ref' => (string) $payment['ref'], 'date' => (string) $payment['date'], 'amount' => $amount);
 			}
 
-			// Retrieve credit note ids
-			$invoiceObj->getListIdAvoirFromInvoice();
-			$creditnotes = $this->getCreditNotesFromInvoice($invoice['id']);
+			// Retrieve credit notes of the invoice
+			$creditnotes = $this->getCreditNotesFromInvoice((int) $invoice['id']);
 
 			if (!is_array($creditnotes)) {
 				setEventMessages($this->db->error(), null, 'errors');
 				continue;
 			}
 
-			$credits = [];
+			$credit_list = array();
 			foreach ($creditnotes as $creditnote) {
 				$destInvoice = new Facture($this->db);
 				if ($destInvoice->fetch($creditnote['invoice_used_id']) < 0) {
 					setEventMessages($destInvoice->error, $destInvoice->errors, 'errors');
 					continue;
 				}
-				$ref = $destInvoice->ref;
-				$datec = $creditnote['date'];
-				$amount = $creditnote['amount_ttc'];
-				$credits[] = '<div>'. $ref ." - <b>".dol_print_date($datec, 'day') . '</b> - '.price(-$amount) .'</div>';
+				$amount = (float) $creditnote['amount_ttc'];
+				$credit_list[] = array('ref' => (string) $destInvoice->ref, 'date' => (string) $creditnote['date'], 'amount' => $amount);
 				$paid -= $amount;
 			}
-			$infoPaiement .= implode("", $credits);
 
 			// Calculate remaining amount due
-			$remaining_due = $invoiceObj->total_ttc - $paid;
+			$remaining = (float) $invoiceObj->total_ttc - $paid;
+
+			if ($in_period) {
+				$lines[] = array(
+					'id' => (int) $invoice['id'],
+					'date' => (int) $invoiceObj->date,
+					'ref' => (string) $invoiceObj->ref,
+					'due' => (int) ($invoiceObj->date_lim_reglement ?: $invoiceObj->date),
+					'total_ht' => (float) $invoiceObj->total_ht,
+					'total_tva' => (float) $invoiceObj->total_tva,
+					'total_ttc' => (float) $invoiceObj->total_ttc,
+					'paid' => $paid,
+					'remaining' => $remaining,
+					'status' => $invoiceObj->getLibStatut(1, $paid),
+					'payments' => $payment_list,
+					'credits' => $credit_list
+				);
+
+				$total_ht += (float) $invoiceObj->total_ht;
+				$total_tva += (float) $invoiceObj->total_tva;
+				$total_ttc += (float) $invoiceObj->total_ttc;
+				$total_paid += $paid;
+				$total_remaining += $remaining;
+
+				if ($actual_start === null || $invoice_date_str < $actual_start) {
+					$actual_start = $invoice_date_str;
+				}
+				if ($actual_end === null || $invoice_date_str > $actual_end) {
+					$actual_end = $invoice_date_str;
+				}
+			} else {
+				// Before the start date: the unpaid part feeds the opening
+				// balance of the balanceforward model, and the payments and
+				// credit notes of the period feed its movements.
+				if ($remaining > 0.001) {
+					$opening_balance += $remaining;
+					$opening_count++;
+				}
+				foreach ($payment_list as $payment) {
+					if ((string) $payment['date'] >= $start_date) {
+						$opening_events[] = array(
+							'ts' => (int) strtotime((string) $payment['date']),
+							'date' => dol_print_date((string) $payment['date'], 'day'),
+							'label' => $langs->trans('PaymentMovement', (string) $payment['ref']),
+							'amount' => -(float) $payment['amount']
+						);
+					}
+				}
+				foreach ($credit_list as $credit) {
+					if (substr((string) $credit['date'], 0, 10) >= $start_date) {
+						$opening_events[] = array(
+							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
+							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
+							'label' => $langs->trans('CreditNoteMovement', (string) $credit['ref']),
+							'amount' => -(float) $credit['amount']
+						);
+					}
+				}
+			}
+		}
+
+		// If no invoice found, use filter dates
+		if ($actual_start === null) {
+			$actual_start = (string) $start_date;
+		}
+		if ($actual_end === null) {
+			$actual_end = $end_date;
+		}
+
+		return array(
+			'client' => $client,
+			'start' => (string) $start_date,
+			'end' => $end_date,
+			'actual_start' => $actual_start,
+			'actual_end' => $actual_end,
+			'all_dates' => (bool) $all_dates,
+			'opening_balance' => $opening_balance,
+			'opening_count' => $opening_count,
+			'opening_events' => $opening_events,
+			'lines' => $lines,
+			'total_ht' => $total_ht,
+			'total_tva' => $total_tva,
+			'total_ttc' => $total_ttc,
+			'total_paid' => $total_paid,
+			'total_remaining' => $total_remaining
+		);
+	}
+
+	/**
+	 * Display the account extract for a client.
+	 *
+	 * @param int $client_id Thirdparty id
+	 * @param string|null $start_date Start date filter (YYYY-MM-DD)
+	 * @param string|bool $all_dates "1" or true to show all dates
+	 * @param string $model Statement code ('all' displays every model one after another)
+	 * @return void
+	 */
+	public function displayExtraitCompte($client_id, $start_date = null, $all_dates = false, $model = 'classic')
+	{
+		global $langs;
+
+		$data = $this->prepareExtraitCompte($client_id, $start_date, $all_dates, $model);
+		if ($data === false) {
+			return;
+		}
+
+		print '<div id="extraitcompte-tab-content">';
+		print '<h1>' . $this->getStatementTitle($data) . '</h1>';
+
+		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging') : array($model);
+		foreach ($models as $one_model) {
+			print '<h2>' . $langs->trans('Model'.ucfirst($one_model)) . '</h2>';
+			if ($one_model == 'classic') {
+				$this->renderClassicHtml($data);
+			} else {
+				$this->renderMatrixHtml($this->getTableMatrix($data, $one_model));
+			}
+		}
+
+		print '</div>';
+	}
+
+	/**
+	 * Table matrix of one statement model: column labels, alignments,
+	 * relative widths, formatted cell rows and the total row. The shape
+	 * shared by the exports (PDF, XLSX) and the non-classic displays.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code, never 'all'
+	 * @return ExtraitCompteMatrix
+	 */
+	public function getTableMatrix($data, $model)
+	{
+		global $langs;
+
+		switch ($model) {
+			case 'balanceforward':
+				$columns = array($langs->trans('ColDate'), $langs->trans('ColLabel'), $langs->trans('ColDebit'), $langs->trans('ColCredit'), $langs->trans('ColBalance'));
+				$aligns = array('L', 'L', 'R', 'R', 'R');
+				$weights = array(22, 74, 26, 26, 26);
+				$rows = array();
+
+				// Opening balance at the start date
+				$balance = $data['opening_balance'];
+				$rows[] = array(
+					dol_print_date($data['start'], 'day'),
+					$langs->trans('OpeningBalance', dol_print_date($data['start'], 'day')),
+					'',
+					'',
+					price($balance)
+				);
+
+				// Movements of the period: the invoices of the period with
+				// their payments and credit notes, plus the payments and
+				// credit notes of the older invoices received in the period.
+				$events = array();
+				foreach ($data['lines'] as $line) {
+					$events[] = array(
+						'ts' => $line['date'],
+						'date' => dol_print_date($line['date'], 'day'),
+						'label' => $langs->trans('InvoiceMovement', $line['ref']),
+						'amount' => $line['total_ttc']
+					);
+					foreach ($line['payments'] as $payment) {
+						$events[] = array(
+							'ts' => (int) strtotime((string) $payment['date']),
+							'date' => dol_print_date((string) $payment['date'], 'day'),
+							'label' => $langs->trans('PaymentMovement', $payment['ref']),
+							'amount' => -(float) $payment['amount']
+						);
+					}
+					foreach ($line['credits'] as $credit) {
+						$events[] = array(
+							'ts' => (int) strtotime(substr((string) $credit['date'], 0, 10)),
+							'date' => dol_print_date(substr((string) $credit['date'], 0, 10), 'day'),
+							'label' => $langs->trans('CreditNoteMovement', $credit['ref']),
+							'amount' => -(float) $credit['amount']
+						);
+					}
+				}
+				foreach ($data['opening_events'] as $event) {
+					$events[] = $event;
+				}
+
+				// Chronological: same-day events keep their insertion order
+				$sorted = array();
+				foreach ($events as $event) {
+					$sorted[$event['ts']][] = $event;
+				}
+				ksort($sorted);
+
+				$debit = 0.0;
+				$credit = 0.0;
+				foreach ($sorted as $same_day) {
+					foreach ($same_day as $event) {
+						$balance += $event['amount'];
+						if ($event['amount'] >= 0.0) {
+							$debit += $event['amount'];
+							$rows[] = array($event['date'], $event['label'], price($event['amount']), '', price($balance));
+						} else {
+							$credit += -$event['amount'];
+							$rows[] = array($event['date'], $event['label'], '', price(-$event['amount']), price($balance));
+						}
+					}
+				}
+
+				$total = array($langs->trans('ClosingBalance'), '', price($debit), price($credit), price($balance));
+				break;
+			case 'openitem':
+				$columns = array($langs->trans('ColDate'), $langs->trans('ColReference'), $langs->trans('ColDueDate'), $langs->trans('ColAmountTTC'), $langs->trans('ColAmountPaid'), $langs->trans('ColAmountRemaining'), $langs->trans('ColDaysLate'));
+				$aligns = array('L', 'L', 'L', 'R', 'R', 'R', 'R');
+				$weights = array(18, 28, 18, 26, 26, 26, 14);
+				$rows = array();
+				$total_remaining = 0.0;
+				$today = time();
+				foreach ($data['lines'] as $line) {
+					if ($line['remaining'] <= 0.001) {
+						continue;
+					}
+					$total_remaining += $line['remaining'];
+					$days_late = 0;
+					if ($line['due'] < $today) {
+						$days_late = (int) floor(($today - $line['due']) / 86400);
+					}
+					$rows[] = array(
+						dol_print_date($line['date'], 'day'),
+						$line['ref'],
+						dol_print_date($line['due'], 'day'),
+						price($line['total_ttc']),
+						price($line['paid']),
+						price($line['remaining']),
+						$days_late > 0 ? (string) $days_late : '-'
+					);
+				}
+				$total = array($langs->trans('ColTotalDue'), '', '', '', '', price($total_remaining), '');
+				break;
+			case 'aging':
+				$columns = array($langs->trans('ColReference'), $langs->trans('ColDueDate'), $langs->trans('ColNotDue'), $langs->trans('ColDays1to30'), $langs->trans('ColDays31to60'), $langs->trans('ColDays61to90'), $langs->trans('ColDaysOver90'), $langs->trans('ColTotalDue'));
+				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'R');
+				$weights = array(26, 20, 20, 16, 16, 16, 16, 22);
+				$rows = array();
+				$today = time();
+				$sums = array(0.0, 0.0, 0.0, 0.0, 0.0);
+				foreach ($data['lines'] as $line) {
+					if ($line['remaining'] <= 0.001) {
+						continue;
+					}
+					$days = (int) floor(($today - $line['due']) / 86400);
+					if ($days < 1) {
+						$bucket = 0;
+					} elseif ($days <= 30) {
+						$bucket = 1;
+					} elseif ($days <= 60) {
+						$bucket = 2;
+					} elseif ($days <= 90) {
+						$bucket = 3;
+					} else {
+						$bucket = 4;
+					}
+					$sums[$bucket] += $line['remaining'];
+					$cells = array($line['ref'], dol_print_date($line['due'], 'day'), '', '', '', '', '', '');
+					$cells[2 + $bucket] = price($line['remaining']);
+					$rows[] = $cells;
+				}
+				$total = array($langs->trans('RowTotal'), '', price($sums[0]), price($sums[1]), price($sums[2]), price($sums[3]), price($sums[4]), price($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
+				break;
+			default:
+				// classic: per-invoice detail, the historical view
+				$columns = array($langs->trans('ColDate'), $langs->trans('ColReference'), $langs->trans('ColAmountHT'), $langs->trans('ColAmountTVA'), $langs->trans('ColAmountTTC'), $langs->trans('ColAmountPaid'), $langs->trans('ColAmountRemaining'), $langs->trans('ColStatus'), $langs->trans('ColPayments'));
+				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'L', 'L');
+				$weights = array(16, 22, 20, 18, 20, 20, 20, 16, 38);
+				$rows = array();
+				foreach (array_reverse($data['lines']) as $line) {
+					$payment_cells = array();
+					foreach ($line['payments'] as $payment) {
+						$payment_cells[] = $payment['ref'].' - '.dol_print_date($payment['date'], 'day').' - '.price($payment['amount']);
+					}
+					foreach ($line['credits'] as $credit) {
+						$payment_cells[] = $credit['ref'].' - '.dol_print_date(substr($credit['date'], 0, 10), 'day').' - '.price(-$credit['amount']);
+					}
+					$rows[] = array(
+						dol_print_date($line['date'], 'day'),
+						$line['ref'],
+						price($line['total_ht']),
+						price($line['total_tva']),
+						price($line['total_ttc']),
+						price($line['paid']),
+						price($line['remaining']),
+						strip_tags($line['status']),
+						$payment_cells ? implode("\n", $payment_cells) : $langs->trans('NoPayments')
+					);
+				}
+				$total = array($langs->trans('RowTotal'), '', price($data['total_ht']), price($data['total_tva']), price($data['total_ttc']), price($data['total_paid']), price($data['total_remaining']), '', '');
+				break;
+		}
+
+		return array(
+			'columns' => $columns,
+			'aligns' => $aligns,
+			'weights' => $weights,
+			'rows' => $rows,
+			'total' => $total
+		);
+	}
+
+	/**
+	 * Display the classic statement table: per-invoice detail with the
+	 * payments under each invoice (FR-2).
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @return void
+	 */
+	private function renderClassicHtml($data)
+	{
+		global $langs;
+
+		print '<table class="noborder" width="100%">';
+		print '<tr class="liste_titre">';
+		print '<td>'.$langs->trans('ColDate').'</td>';
+		print '<td>'.$langs->trans('ColReference').'</td>';
+		print '<td>'.$langs->trans('ColAmountHT').'</td>';
+		print '<td>'.$langs->trans('ColAmountTVA').'</td>';
+		print '<td>'.$langs->trans('ColAmountTTC').'</td>';
+		print '<td>'.$langs->trans('ColAmountPaid').'</td>';
+		print '<td>'.$langs->trans('ColAmountRemaining').'</td>';
+		print '<td>'.$langs->trans('ColStatus').'</td>';
+		print '<td>'.$langs->trans('ColPayments').'</td>';
+		print '</tr>';
+
+		foreach (array_reverse($data['lines']) as $line) {
+			// Payments and credit notes under the invoice
+			$infoPaiement = '';
+			foreach ($line['payments'] as $payment) {
+				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".dol_print_date($payment['date'], 'day') . '</b> - '.price($payment['amount']).'</div>';
+			}
+			foreach ($line['credits'] as $credit) {
+				$infoPaiement .= '<div>'. $credit['ref'] ." - <b>".dol_print_date(substr($credit['date'], 0, 10), 'day') . '</b> - '.price(-$credit['amount']).'</div>';
+			}
 
 			print '<tr>';
-			print '<td>' . dol_print_date($invoiceObj->date, 'day') . '</td>';
-			print '<td>' . $invoiceObj->ref . '</td>';
-			print '<td>' . price($invoiceObj->total_ht) . '</td>';
-			print '<td>' . price($invoiceObj->total_tva) . '</td>';
-			print '<td>' . price($invoiceObj->total_ttc) . '</td>';
-			print '<td>' . price($paid) . '</td>';
-			print '<td>' . price($remaining_due) . '</td>';
-			print '<td>' . $invoiceObj->getLibStatut(1, $paid) . '</td>';
+			print '<td>' . dol_print_date($line['date'], 'day') . '</td>';
+			print '<td>' . $line['ref'] . '</td>';
+			print '<td>' . price($line['total_ht']) . '</td>';
+			print '<td>' . price($line['total_tva']) . '</td>';
+			print '<td>' . price($line['total_ttc']) . '</td>';
+			print '<td>' . price($line['paid']) . '</td>';
+			print '<td>' . price($line['remaining']) . '</td>';
+			print '<td>' . $line['status'] . '</td>';
 			print '<td>';
-			print empty($infoPaiement) ? 'Aucun paiement' : $infoPaiement;
+			print $infoPaiement === '' ? $langs->trans('NoPayments') : $infoPaiement;
 			print '</td>';
 			print '</tr>';
 		}
 
 		print '</table>';
-		print '</div>';
+	}
+
+	/**
+	 * Display a matrix statement model as a table.
+	 *
+	 * @param ExtraitCompteMatrix $matrix Table matrix of the model
+	 * @return void
+	 */
+	private function renderMatrixHtml($matrix)
+	{
+		$col_count = count($matrix['columns']);
+
+		print '<table class="noborder" width="100%">';
+		print '<tr class="liste_titre">';
+		for ($i = 0; $i < $col_count; $i++) {
+			print '<td'.($matrix['aligns'][$i] == 'R' ? ' class="right"' : '').'>'.dol_escape_htmltag($matrix['columns'][$i]).'</td>';
+		}
+		print '</tr>';
+
+		foreach ($matrix['rows'] as $row) {
+			print '<tr class="oddeven">';
+			for ($i = 0; $i < $col_count; $i++) {
+				print '<td'.($matrix['aligns'][$i] == 'R' ? ' class="right"' : '').'>'.dol_escape_htmltag($row[$i]).'</td>';
+			}
+			print '</tr>';
+		}
+
+		print '<tr class="liste_total">';
+		for ($i = 0; $i < $col_count; $i++) {
+			print '<td'.($matrix['aligns'][$i] == 'R' ? ' class="right"' : '').'>'.dol_escape_htmltag($matrix['total'][$i]).'</td>';
+		}
+		print '</tr>';
+
+		print '</table>';
 	}
 
 	/**
 	 * Get credit notes linked to an invoice
 	 *
 	 * @param int $id Invoice rowid
-	 * @return array<int,array{date:mixed,invoice_used_id:mixed,invoice_src_id:mixed,amount_ttc:mixed}>|false
+	 * @return array<int,array{date:string,invoice_used_id:int,invoice_src_id:int,amount_ttc:float}>|false
 	 */
 	private function getCreditNotesFromInvoice($id)
 	{
@@ -224,10 +623,10 @@ class ExtraitCompte
 				continue;
 			}
 			$item = array(
-				'date' => $row[1],
-				'invoice_used_id' => $row[2],
-				'invoice_src_id' => $row[3],
-				'amount_ttc' => $row[4]
+				'date' => (string) $row[1],
+				'invoice_used_id' => (int) $row[2],
+				'invoice_src_id' => (int) $row[3],
+				'amount_ttc' => (float) $row[4]
 			);
 			$result[] = $item;
 			$i++;
@@ -246,7 +645,7 @@ class ExtraitCompte
 		$current_month = (int)date('n');
 		$current_year = (int)date('Y');
 
-		// Determine current trimester (1-4, 5-8, 9-12)
+		// Determine current trimester (1-3, 4-6, 7-9, 10-12)
 		$current_trimester = (int)ceil($current_month / 3);
 
 		// Previous trimester

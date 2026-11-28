@@ -45,6 +45,13 @@ if (!defined('DOL_MAIN_URL_ROOT')) {
 if (!defined('MAIN_DB_PREFIX')) {
 	define('MAIN_DB_PREFIX', 'llx_');
 }
+// Copied from htdocs/filefunc.inc.php: PhpSpreadsheet path used by the
+// XLSX export (class/ExtraitCompteExport.class.php), which requires
+// PHPEXCELNEW_PATH.'Spreadsheet.php' the way the core
+// export_excel2007.modules.php does.
+if (!defined('PHPEXCELNEW_PATH')) {
+	define('PHPEXCELNEW_PATH', DOL_DOCUMENT_ROOT . '/includes/phpoffice/phpspreadsheet/src/PhpSpreadsheet/');
+}
 
 // Signatures copied from htdocs/main.inc.php of the Dolibarr 24.0 branch.
 if (!function_exists('llxHeader')) {

@@ -6,12 +6,59 @@ Module104201Name = Extrait Compte
 Module104201Desc = Module pour générer un extrait de compte pour un client
 
 # Generic
-ExtraitCompte = Extrait de Compte
-AccountExtractTitle = Extrait de compte pour %s (du %s au %s)
+ExtraitCompte = Extrait Compte
+AccountExtractTitle = Extrait Compte de %s (%s à %s)
 StartDate = Date de début
 Refresh = Rafraîchir
-All = Tout
+All = Toutes
 Copy = Copier
 CopiedToClipboard = Copié dans le presse-papiers !
-ReportPeriodInfo = Période du rapport : %s au %s
-AdjustedToIncludeUnpaidInvoices = Ajusté pour inclure les factures impayées
+ReportPeriodInfo = Période du rapport : du %s au %s
+AdjustedToIncludeUnpaidInvoices = Ajusté pour inclure les factures non payées
+
+# Statement models (FR-8)
+ModelSelection = Modèle
+ModelClassic = Détail des factures
+ModelBalanceforward = Solde progressif
+ModelOpenitem = Factures ouvertes
+ModelAging = Balance âgée
+ModelAll = Tous les modèles
+DefaultModel = Modèle par défaut
+ErrorBadStatementModel = Modèle d'extrait inconnu
+
+# Exports (FR-9, FR-10)
+ExportPdf = Export PDF
+ExportXlsx = Export XLSX
+StatementUnderReserve = Relevé établi sous toutes réserves, sauf erreurs ou omissions
+
+# Table columns and rows
+ColDate = Date
+ColReference = Référence
+ColLabel = Libellé
+ColAmountHT = Montant HT
+ColAmountTVA = Montant TVA
+ColAmountTTC = Montant TTC
+ColAmountPaid = Montant payé
+ColAmountRemaining = Reste à payer
+ColStatus = Statut
+ColPayments = Paiements
+ColDebit = Débit
+ColCredit = Crédit
+ColBalance = Solde
+ColDueDate = Échéance
+ColDaysLate = Jours de retard
+ColNotDue = Non échu
+ColDays1to30 = 1-30 j
+ColDays31to60 = 31-60 j
+ColDays61to90 = 61-90 j
+ColDaysOver90 = 90+ j
+ColTotalDue = Total dû
+RowTotal = Total
+NoPayments = Aucun paiement
+
+# Movements of the balance forward model
+OpeningBalance = Solde au %s
+ClosingBalance = Solde de clôture
+InvoiceMovement = Facture %s
+PaymentMovement = Paiement %s
+CreditNoteMovement = Avoir %s

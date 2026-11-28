@@ -1,17 +1,19 @@
 # Specification - extraitcompte
 
-Baseline specification of the existing behaviour of the ExtraitCompte
-module (1.0), written when the CI was set up: the document states what
-exists today and is the reference for every commit and test. Anything
-not stated here is out of scope.
+Baseline specification of the behaviour of the ExtraitCompte module,
+updated with the statement models and the exports (1.1): the document
+states what exists and is the reference for every commit and test.
+Anything not stated here is out of scope.
 
 ## Purpose and context
 
 ExtraitCompte adds an account extract tab to third parties: the
-invoices and payments of a client from a start date, with the balance
-and a copy/print presentation. It is a Dolibarr module (descriptor:
-core/modules/modExtraitCompte.class.php, module id 104201) deployed as
-htdocs/custom/extraitcompte.
+invoices and payments of a client from a start date, presented as one
+of four statement models (classic invoice detail, running balance,
+open invoices, aging report) or all of them at once, with a copy/print
+presentation and PDF and XLSX exports. It is a Dolibarr module
+(descriptor: core/modules/modExtraitCompte.class.php, module id
+104201) deployed as htdocs/custom/extraitcompte.
 
 ## Hard constraints
 
@@ -20,17 +22,22 @@ htdocs/custom/extraitcompte.
 - No SQL schema of its own (sql/extraitcompte.sql is a placeholder); no
   core file modification; the tab and the pages only.
 - Activation must stay replayable (idempotent statements and guards).
+- The PDF export reuses the core PDF structures (pdf.lib.php helpers,
+  TCPDF instance through pdf_getInstance, pdf_pagefoot) and the XLSX
+  export reuses the core PhpSpreadsheet bootstrap
+  (PHPEXCELNEW_PATH, export_excel2007 idioms); no bundled library.
 
 ## Roles
 
-- Dolibarr administrator: activates the module, reads the admin pages.
+- Dolibarr administrator: activates the module, reads the admin pages,
+  sets the default statement model.
 - User holding the extraitcompte read right: opens the tab of a third
-  party.
+  party, selects the model, runs the exports.
 
 ## Functional requirements
 
 - FR-1 Third-party tab "ExtraitCompte" on every societe card
-  (descriptor tabs), gated by the module right, pointing to
+  (descriptor tabs), gated by the module read right, pointing to
   /extraitcompte/card.php?id=__ID__.
 - FR-2 Account extract page (card.php): invoices and payments of the
   client from a start date, with the running balance
@@ -39,37 +46,58 @@ htdocs/custom/extraitcompte.
   "all dates" mode (all_dates); the default start is the first day of
   the previous quarter (getFirstDayOfPreviousTrimester).
 - FR-4 Backtrack rule: when an unpaid invoice predates the start date,
-  the extract starts at that invoice date instead.
+  the extract starts at that invoice date instead. Exception: the
+  running balance model (balanceforward) shows the opening balance at
+  the start date instead of backtracking, because its movements
+  restart from that balance.
 - FR-5 Copy button (clipboard) and print stylesheet on the extract
   table.
 - FR-6 Admin page (admin/extraitcompte.php) with the module status;
   about tab (admin/about.php).
-- FR-7 Permission: "Lire les extraits de compte" (extraitcompte read).
+- FR-7 Permission: "Lire les extraits de compte" (extraitcompte read);
+  the page and the exports are gated by this right.
+- FR-8 Statement models: classic (invoice detail, the 1.0 layout),
+  balanceforward (opening balance, movements with a running balance,
+  closing balance), openitem (unpaid invoices with due date and days
+  late), aging (amounts bucketed by days past due: not due, 1-30,
+  31-60, 61-90, over 90) and all (every model rendered one after the
+  other). The page offers a model selector; the default model is a
+  module constant (EXTRAITCOMPTE_DEFAULT_MODEL) set on the admin page;
+  an unknown model value falls back to the default.
+- FR-9 PDF export: a button on the page streams a PDF built with the
+  core PDF structures (pdf.lib.php, TCPDF, pdf_pagefoot), one model
+  report per page, with the "under all reserves" statement
+  (StatementUnderReserve) in the head of every page.
+- FR-10 XLSX export: a button on the page streams a spreadsheet built
+  with the core PhpSpreadsheet, one sheet per model, the reserve
+  statement under the sheet title.
 
 ## Non-functional requirements
 
 - NFR-1 Activation replay: activating an already-activated module is a
   no-op without error.
-- NFR-2 CSRF: every POST form carries the token.
+- NFR-2 CSRF: every POST form carries the token; the export actions
+  check the token before streaming.
 - NFR-3 Translations: every UI string in the lang files (fr_FR first,
-  en_US second); no hardcoded string in the pages.
+  en_US second); no hardcoded string in the pages or the exports.
 - NFR-4 CI: lint (php -l, pre-commit), static analysis (phpstan, phan,
-  from generated baselines), instance tests and page smoke against a
-  real Dolibarr - see .github/workflows.
+  from generated baselines, scanning the core TCPDF, TCPDI and
+  PhpSpreadsheet trees for symbols), instance tests and page smoke
+  against a real Dolibarr - see .github/workflows.
 
 ## Acceptance criteria summary
 
 Activation on a Dolibarr 24.0.4 demo instance succeeds; the extract tab
 page of a demo third party and the admin pages answer 200 with their
-marker and no PHP error; the pre-commit hooks pass over the whole tree;
-the analysers pass from their committed baselines and fail on new
-findings.
+marker and no PHP error; every model renders; both exports stream a
+file; the pre-commit hooks pass over the whole tree; the analysers pass
+from their committed baselines and fail on new findings.
 
 ## Out of scope
 
-- PDF or export formats of the extract.
 - Objects other than client invoices and payments (credits, standing
   orders, supplier side).
 - Multi-entity specifics.
 - Verifying the print rendering pixel-perfect in CI (the page is
   smoked, the printed layout is not).
+- Attachments of the exports to third party documents or emails.

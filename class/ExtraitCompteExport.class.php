@@ -1,0 +1,444 @@
+<?php
+/* Copyright (C) 2025-2026	MDW	<mdeweerd@users.noreply.github.com>
+ */
+
+/**
+ * \file    class/ExtraitCompteExport.class.php
+ * \brief   PDF and XLSX exports of the account statement, built on the
+ *          document structures of the Dolibarr core: TCPDF through
+ *          pdf_getInstance (like the core PDF document templates) and
+ *          PhpSpreadsheet (like the core Excel export driver).
+ */
+
+require_once DOL_DOCUMENT_ROOT.'/core/lib/pdf.lib.php';
+require_once __DIR__.'/ExtraitCompte.class.php';
+
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+
+/**
+ * PDF and XLSX exports of the account statement.
+ *
+ * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float}>,lines:array<int,array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
+ */
+class ExtraitCompteExport
+{
+	/**
+	 * @var DoliDB Database handler
+	 */
+	public $db;
+
+	/**
+	 * @var float Page width (mm)
+	 */
+	public $page_largeur;
+
+	/**
+	 * @var float Page height (mm)
+	 */
+	public $page_hauteur;
+
+	/**
+	 * @var float Left margin (mm)
+	 */
+	public $marge_gauche = 10.0;
+
+	/**
+	 * @var float Right margin (mm)
+	 */
+	public $marge_droite = 10.0;
+
+	/**
+	 * @var float Top margin (mm)
+	 */
+	public $marge_haute = 10.0;
+
+	/**
+	 * @var float Bottom margin (mm)
+	 */
+	public $marge_basse = 10.0;
+
+	/**
+	 * @param DoliDB $db Database handler
+	 */
+	public function __construct($db)
+	{
+		$this->db = $db;
+
+		$formatarray = pdf_getFormat();
+		$this->page_largeur = (float) $formatarray['width'];
+		$this->page_hauteur = (float) $formatarray['height'];
+	}
+
+	/**
+	 * Statement codes to export: the given code, or every model for 'all'.
+	 *
+	 * @param string $model Statement code
+	 * @return array<int,string> Statement codes
+	 */
+	private function exportModels($model)
+	{
+		if ($model == 'all') {
+			return array('classic', 'balanceforward', 'openitem', 'aging');
+		}
+
+		return array($model);
+	}
+
+	/**
+	 * Export file name of a statement.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code
+	 * @param string $extension File extension (pdf, xlsx)
+	 * @return string Sanitized file name
+	 */
+	private function exportFilename($data, $model, $extension)
+	{
+		global $langs;
+
+		return dol_sanitizeFileName(dol_sanitizeFileName($langs->transnoentities('ExtraitCompte')).'_'.dol_sanitizeFileName((string) $data['client']->name).'_'.$model.'_'.date('Y-m-d')).'.'.$extension;
+	}
+
+	/**
+	 * Stream the statement as a PDF (FR-9), following the core document
+	 * templates: pdf_getInstance, page head with logo or emitter and the
+	 * client, table with the column header repeated on every page, and
+	 * the core footer (free text EXTRAITCOMPTE_FREE_TEXT). Every page
+	 * head carries the mention that the statement is issued under all
+	 * reserves. 'all' streams every model, one per page.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code ('all' = every model, one per page)
+	 * @return void
+	 */
+	public function streamPdf($data, $model)
+	{
+		global $langs, $mysoc;
+
+		$langs->loadLangs(array("companies", "bills", "payments"));
+
+		$statement = new ExtraitCompte($this->db);
+
+		$pdf = pdf_getInstance(array($this->page_largeur, $this->page_hauteur));
+
+		$default_font_size = pdf_getPDFFontSize($langs);
+
+		if (class_exists('TCPDF')) {
+			$pdf->setPrintHeader(false);
+			$pdf->setPrintFooter(false);
+		}
+		$pdf->SetFont(pdf_getPDFFont($langs));
+		$pdf->SetMargins($this->marge_gauche, $this->marge_haute, $this->marge_droite);
+		$pdf->setAutoPageBreak(false, 0);
+
+		$pdf->SetTitle($langs->transnoentities('ExtraitCompte').' - '.(string) $data['client']->name);
+		$pdf->SetCreator('Dolibarr '.DOL_VERSION);
+		$pdf->SetAuthor($langs->transnoentities((string) $mysoc->name));
+
+		foreach ($this->exportModels($model) as $one_model) {
+			$pdf->AddPage();
+			$tab_top = $this->pdfPageHead($pdf, $statement, $data, $one_model, $default_font_size);
+			$this->pdfTableMatrix($pdf, $statement->getTableMatrix($data, $one_model), $tab_top, $default_font_size);
+		}
+
+		// Core footer on every page (free text EXTRAITCOMPTE_FREE_TEXT)
+		$nbpages = $pdf->getPage();
+		for ($page = 1; $page <= $nbpages; $page++) {
+			$pdf->setPage($page);
+			pdf_pagefoot($pdf, $langs, 'EXTRAITCOMPTE_FREE_TEXT', $mysoc, $this->marge_basse, $this->marge_gauche, $this->page_hauteur, null, 0, 0);
+		}
+
+		$filename = $this->exportFilename($data, $model, 'pdf');
+
+		$pdf->Output($filename, 'D');
+	}
+
+	/**
+	 * Page head of one statement model, like the head of the core PDF
+	 * templates: logo or emitter name top left, title, client and period
+	 * top right, emitter and client addresses, then the mention that the
+	 * statement is issued under all reserves. Returns the Y of the table
+	 * top.
+	 *
+	 * @param TCPDF $pdf PDF
+	 * @param ExtraitCompte $statement Statement, for the model labels
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code
+	 * @param float|int $default_font_size Default font size
+	 * @return float|int Y position of the table top
+	 */
+	private function pdfPageHead($pdf, $statement, $data, $model, $default_font_size)
+	{
+		global $conf, $langs, $mysoc;
+
+		pdf_pagehead($pdf, $langs, $this->page_hauteur);
+
+		$models = $statement->getModels();
+		$model_label = isset($models[$model]) ? $models[$model] : $model;
+
+		$pdf->SetTextColor(0, 0, 60);
+		$pdf->SetDrawColor(128, 128, 128);
+
+		// Logo top left (or the emitter name when there is none)
+		$posy = $this->marge_haute;
+		if (!empty($mysoc->logo)) {
+			$logo = $conf->mycompany->dir_output.'/logos/'.$mysoc->logo;
+			if (is_readable($logo)) {
+				$height = pdf_getHeightForLogo($logo);
+				$pdf->Image($logo, $this->marge_gauche, $posy, 0.0, $height);
+			}
+		} else {
+			$pdf->SetXY($this->marge_gauche, $posy);
+			$pdf->SetFont('', '', $default_font_size - 1);
+			$pdf->MultiCell(60, 4, $langs->transnoentities((string) $mysoc->name), 0, 'L');
+		}
+
+		// Title, model, client and period top right
+		$posx = $this->page_largeur - $this->marge_droite - 100;
+		$pdf->SetFont('', 'B', $default_font_size + 3);
+		$pdf->SetXY($posx, $posy);
+		$pdf->MultiCell(100, 4, $langs->transnoentities('ExtraitCompte').' - '.$model_label, '', 'R');
+		$pdf->SetFont('', '', $default_font_size);
+		$posy += 7;
+		$pdf->SetXY($posx, $posy);
+		$pdf->MultiCell(100, 4, $langs->transnoentities('ThirdParty').' : '.(string) $data['client']->name, '', 'R');
+		$posy += 5;
+		$pdf->SetXY($posx, $posy);
+		$pdf->MultiCell(100, 4, $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')), '', 'R');
+
+		// Addresses (emitter left, client right)
+		$posy = max($posy + 7, $this->marge_haute + 14);
+		$pdf->SetFont('', '', $default_font_size - 2);
+		$pdf->SetXY($this->marge_gauche, $posy);
+		$emitter = $langs->transnoentities((string) $mysoc->name);
+		if ((string) $mysoc->address !== '') {
+			$emitter .= "\n".(string) $mysoc->address;
+		}
+		$emitter .= "\n".(string) $mysoc->zip.' '.(string) $mysoc->town;
+		$pdf->MultiCell(85, 3, $emitter, 0, 'L');
+
+		$pdf->SetXY($posx, $posy);
+		$client = (string) $data['client']->name;
+		if ((string) $data['client']->address !== '') {
+			$client .= "\n".(string) $data['client']->address;
+		}
+		$client .= "\n".(string) $data['client']->zip.' '.(string) $data['client']->town;
+		$pdf->MultiCell(100, 3, $client, 0, 'R');
+
+		// Statement under all reserves (FR-9): printed in the head of
+		// every model, before its table
+		$posy += 13;
+		$pdf->SetFont('', 'B', $default_font_size - 1);
+		$pdf->SetXY($this->marge_gauche, $posy);
+		$pdf->MultiCell(0, 4, $langs->transnoentities('StatementUnderReserve'), 0, 'L');
+
+		$pdf->SetTextColor(0, 0, 0);
+		$pdf->SetFont('', '', $default_font_size);
+
+		return $posy + 8;
+	}
+
+	/**
+	 * Column header row of a statement table.
+	 *
+	 * @param TCPDF $pdf PDF
+	 * @param ExtraitCompteMatrix $matrix Table matrix
+	 * @param array<int,float> $widths Column widths (mm)
+	 * @param float|int $font_size Font size of the table
+	 * @return void
+	 */
+	private function pdfTableHeader($pdf, $matrix, $widths, $font_size)
+	{
+		global $langs;
+
+		$pdf->SetFillColor(220, 220, 220);
+		$pdf->SetDrawColor(150, 150, 150);
+		$pdf->SetFont('', 'B', $font_size);
+		foreach ($matrix['columns'] as $i => $label) {
+			$pdf->MultiCell($widths[$i], 5, $langs->convToOutputCharset($label), 1, 'C', true, 0);
+		}
+		$pdf->SetXY($this->marge_gauche, $pdf->GetY() + 5);
+	}
+
+	/**
+	 * Table of one statement model: column widths from the matrix
+	 * weights, column header repeated on every page, body rows and
+	 * total row, with a light grid like the core report tables.
+	 *
+	 * @param TCPDF $pdf PDF
+	 * @param ExtraitCompteMatrix $matrix Table matrix
+	 * @param float|int $tab_top Y position of the table top
+	 * @param float|int $default_font_size Default font size
+	 * @return void
+	 */
+	private function pdfTableMatrix($pdf, $matrix, $tab_top, $default_font_size)
+	{
+		global $langs;
+
+		$usable = $this->page_largeur - $this->marge_gauche - $this->marge_droite;
+		$sum_weights = 0;
+		foreach ($matrix['weights'] as $weight) {
+			$sum_weights += $weight;
+		}
+		$last_index = count($matrix['weights']) - 1;
+		$widths = array();
+		$used = 0.0;
+		foreach ($matrix['weights'] as $i => $weight) {
+			if ($i == $last_index) {
+				$widths[$i] = round($usable - $used, 2);
+			} else {
+				$widths[$i] = round($usable * $weight / max(1, $sum_weights), 2);
+				$used += $widths[$i];
+			}
+		}
+
+		$font_size = count($matrix['columns']) > 7 ? $default_font_size - 3 : $default_font_size - 2;
+
+		$pdf->SetXY($this->marge_gauche, $tab_top);
+		$this->pdfTableHeader($pdf, $matrix, $widths, $font_size);
+
+		$bottom = $this->page_hauteur - $this->marge_basse - 14;
+
+		$allrows = $matrix['rows'];
+		$allrows[] = $matrix['total'];
+
+		$y = $pdf->GetY();
+		foreach ($allrows as $index => $row) {
+			$is_total = ($index == count($allrows) - 1);
+
+			// Row height from the tallest cell: cell lines plus a wrap
+			// estimate from the column width
+			$height = 4.0;
+			foreach ($row as $i => $cell) {
+				$chars = max(8, (int) ($widths[$i] * 2.2));
+				$lines = substr_count((string) $cell, "\n") + 1;
+				$lines = max($lines, (int) ceil(strlen((string) $cell) / $chars));
+				$height = max($height, $lines * 3.0 + 1.0);
+			}
+
+			if ($y + $height > $bottom) {
+				$pdf->AddPage();
+				$pdf->SetXY($this->marge_gauche, $this->marge_haute);
+				$this->pdfTableHeader($pdf, $matrix, $widths, $font_size);
+				$y = $pdf->GetY();
+			}
+
+			$pdf->SetXY($this->marge_gauche, $y);
+			if ($is_total) {
+				$pdf->SetFont('', 'B', $font_size);
+				$pdf->SetFillColor(230, 230, 230);
+			} else {
+				$pdf->SetFont('', '', $font_size);
+			}
+			$pdf->SetDrawColor(190, 190, 190);
+			foreach ($row as $i => $cell) {
+				$align = $matrix['aligns'][$i] == 'R' ? 'R' : 'L';
+				$pdf->MultiCell($widths[$i], $height, $langs->convToOutputCharset((string) $cell), 1, $align, $is_total, 0);
+			}
+			$y += $height;
+			$pdf->SetXY($this->marge_gauche, $y);
+		}
+	}
+
+	/**
+	 * Stream the statement as an XLSX (FR-10) with PhpSpreadsheet, the
+	 * same library as the core Excel export driver: title, reserve
+	 * mention, header, rows and total row; 'all' exports one sheet per
+	 * model, named after the model code.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code ('all' = one sheet per model)
+	 * @return void
+	 */
+	public function streamXlsx($data, $model)
+	{
+		global $langs;
+
+		require_once DOL_DOCUMENT_ROOT.'/includes/phpoffice/phpspreadsheet/src/autoloader.php';
+		require_once DOL_DOCUMENT_ROOT.'/includes/Psr/autoloader.php';
+		require_once PHPEXCELNEW_PATH.'Spreadsheet.php';
+
+		$langs->loadLangs(array("companies", "bills", "payments"));
+
+		$statement = new ExtraitCompte($this->db);
+
+		$spreadsheet = new Spreadsheet();
+
+		$sheet_index = 0;
+		foreach ($this->exportModels($model) as $one_model) {
+			$sheet = $sheet_index === 0 ? $spreadsheet->getActiveSheet() : $spreadsheet->createSheet();
+			$sheet->setTitle($one_model);
+
+			$sheet->setCellValue('A1', $statement->getStatementTitle($data));
+			$sheet->getStyle('A1')->getFont()->setBold(true);
+			$sheet->getStyle('A1')->getFont()->setSize(12);
+			$sheet->setCellValue('A2', $langs->transnoentities('StatementUnderReserve'));
+			$sheet->getStyle('A2')->getFont()->setItalic(true);
+
+			$matrix = $statement->getTableMatrix($data, $one_model);
+
+			$row_num = 4;
+			$col = 0;
+			foreach ($matrix['columns'] as $label) {
+				$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $label);
+				$col++;
+			}
+			$sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont()->setBold(true);
+
+			$row_num++;
+			foreach ($matrix['rows'] as $row) {
+				$col = 0;
+				foreach ($row as $cell) {
+					$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $cell);
+					$col++;
+				}
+				$row_num++;
+			}
+
+			$col = 0;
+			foreach ($matrix['total'] as $cell) {
+				$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $cell);
+				$col++;
+			}
+			$sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont()->setBold(true);
+
+			$col_count = count($matrix['columns']);
+			for ($col = 0; $col < $col_count; $col++) {
+				$sheet->getColumnDimension(chr(65 + $col))->setAutoSize(true);
+			}
+
+			$sheet_index++;
+		}
+
+		$filename = $this->exportFilename($data, $model, 'xlsx');
+
+		$writer = new Xlsx($spreadsheet);
+		$tmpfile = tempnam(sys_get_temp_dir(), 'extraitcompte');
+		if ($tmpfile === false) {
+			setEventMessages('Failed to create the temporary file of the XLSX export', null, 'errors');
+			return;
+		}
+		$writer->save($tmpfile);
+
+		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Length: '.(string) filesize($tmpfile));
+
+		readfile($tmpfile);
+		unlink($tmpfile);
+	}
+
+	/**
+	 * Last cell reference of a matrix row (A..Z columns).
+	 *
+	 * @param ExtraitCompteMatrix $matrix Table matrix
+	 * @param int $row_num Row number (1 based)
+	 * @return string Cell reference like I4
+	 */
+	private function sheetRangeEnd($matrix, $row_num)
+	{
+		return chr(64 + count($matrix['columns'])).$row_num;
+	}
+}

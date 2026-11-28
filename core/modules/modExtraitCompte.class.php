@@ -19,7 +19,7 @@ class modExtraitCompte extends DolibarrModules
         $this->descriptionlong = "This module allows you to generate an account extract for a client in Dolibarr.";
         $this->editor_name = 'Your Company';
         $this->editor_url = 'http://www.example.com';
-        $this->version = '1.0';
+        $this->version = '1.1';
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
         $this->picto = 'generic';
 
@@ -36,7 +36,12 @@ class modExtraitCompte extends DolibarrModules
         $this->phpmin = array(5, 2);
         $this->need_javascript_ajax = 0;
 
-        $this->const = array();
+        // Constants added at activation (idempotent guarded inserts)
+        // FR-8: default statement model of the extract page
+        $this->const = array(
+            0 => array('EXTRAITCOMPTE_DEFAULT_MODEL', 'chaine', 'classic', 'Default statement model', 0)
+        );
+
         $this->tabs = array();
         $this->dictionaries = array();
 
@@ -62,7 +67,9 @@ class modExtraitCompte extends DolibarrModules
         // Module directory name (two parents up from this file), e.g. "extraitcompte"
         $moduledir = basename(dirname(__DIR__, 2));
         $taburl = '/'.$moduledir.'/card.php?id=__ID__';
-        $this->tabs[$r] = array('data' => 'thirdparty:+extraitcompte:ExtraitCompte:extraitcompte@extraitcompte:$user->hasRight("extraitcompte", "extraitcompte", "read"):'.$taburl, 'entity' => 0);
+        // The right lives in $user->rights->extraitcompte->read (rights
+        // family 'extraitcompte', key 'read'): hasRight('extraitcompte', 'read').
+        $this->tabs[$r] = array('data' => 'thirdparty:+extraitcompte:ExtraitCompte:extraitcompte@extraitcompte:$user->hasRight("extraitcompte", "read"):'.$taburl, 'entity' => 0);
     }
 
     public function init($options = '')

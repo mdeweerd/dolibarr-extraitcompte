@@ -43,9 +43,44 @@
       templates), regenerating the baselines as they shrink: the
       baseline size is the progress bar of the port.
 
+## Phase 3 - Statement models and exports (issue #4)
+
+- [ ] Research the common customer statement representations, keep the
+      three most common as new models next to the classic layout
+      (running balance, open invoices, aging) plus an "all" model.
+      Done: the sources (QuickBooks statement types, Invoiced account
+      statements, French balance agee pages) agree on those three;
+      the models and the selector landed in FR-8.
+- [ ] Model selector on the extract page and default model constant on
+      the admin page, stored as EXTRAITCOMPTE_DEFAULT_MODEL.
+      Done: card.php selects the model (GET, fallback to the constant,
+      fallback to classic), admin/extraitcompte.php validates and saves
+      it; the descriptor declares the constant and its tab condition
+      now tests the read right (the previous condition always
+      evaluated to 0, the tab never showed).
+- [ ] PDF export on the core PDF structures with the "under all
+      reserves" statement in the head of every page (FR-9).
+      Done: class/ExtraitCompteExport.class.php streams the PDF through
+      pdf_getInstance, pdf_pagefoot and the Dolibarr pdf_getFormat
+      sizes; every model renders on its own page with the
+      StatementUnderReserve line.
+- [ ] XLSX export, one sheet per model (FR-10).
+      Done: the same class streams the workbook through the core
+      PhpSpreadsheet bootstrap (PHPEXCELNEW_PATH), one sheet per model,
+      the reserve statement under each sheet title; the "all" model
+      gives every report one after the other, in both exports.
+- [ ] Analyse configuration: scan the core TCPDF, TCPDI and
+      PhpSpreadsheet trees for the export symbols.
+      Done: phpstan.neon.dist scanDirectories and .phan/config.php
+      directory_list carry the four includes paths;
+      .ci/dolibarr-runtime.php defines PHPEXCELNEW_PATH for the
+      analysers.
+
 ## Later / on demand
 
 - A matrix leg on another Dolibarr series, if the module must support
   one.
 - A test of the quarter-backtrack rule (FR-4) against seeded invoice
   dates, as a PHPUnit file with its own fixtures.
+- Instance tests of the exports against the CI instance (the exports
+  are exercised by the analyser paths first).

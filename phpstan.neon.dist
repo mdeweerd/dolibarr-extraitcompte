@@ -31,6 +31,13 @@ parameters:
 		- dolibarr/htdocs/user/class
 		- dolibarr/htdocs/compta/facture/class
 		- dolibarr/htdocs/compta/paiement/class
+		# Exports: the PDF and XLSX libraries of the core (TCPDF, TCPDI,
+		# PhpSpreadsheet with its Psr autoloaders) are used by
+		# class/ExtraitCompteExport.class.php.
+		- dolibarr/htdocs/includes/tecnickcom/tcpdf
+		- dolibarr/htdocs/includes/tcpdi
+		- dolibarr/htdocs/includes/phpoffice/phpspreadsheet/src
+		- dolibarr/htdocs/includes/Psr
 	excludePaths:
 		analyse:
 			- dolibarr
