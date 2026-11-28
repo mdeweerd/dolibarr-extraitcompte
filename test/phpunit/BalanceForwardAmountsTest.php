@@ -268,11 +268,15 @@ class BalanceForwardAmountsTest extends TestCase
 		self::assertGreaterThan(0, $user->fetch(1), 'user 1 of the CI instance cannot be fetched');
 		$user->loadRights();
 
-		// Facture::validate() checks facture:creer and
-		// Facture::liste_array() filters on societe:client:voir for a
-		// user without it; an admin does not hold a right implicitly.
-		// Grant what is missing and revoke in tearDownAfterClass.
+		// Facture::validate() checks facture:creer, and the advanced
+		// right facture:invoice_advance:validate when the instance
+		// runs with MAIN_USE_ADVANCED_PERMS (the demo data of the CI
+		// does); Facture::liste_array() filters on societe:client:voir
+		// for a user without it; an admin does not hold a right
+		// implicitly. Grant what is missing and revoke in
+		// tearDownAfterClass.
 		self::ensureUserRight($user, 'facture', 'creer', '');
+		self::ensureUserRight($user, 'facture', 'invoice_advance', 'validate');
 		self::ensureUserRight($user, 'societe', 'client', 'voir');
 		self::$ciuser = $user;
 
