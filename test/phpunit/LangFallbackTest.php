@@ -108,6 +108,27 @@ class LangFallbackTest extends TestCase
 		}
 	}
 
+	public function testModelLabelsAreProperNames(): void
+	{
+		global $langs;
+
+		// The raw model codes (classic, openitem, ...) must never surface
+		// as labels: the XLSX sheet tabs and the PDF head use them.
+		$langs->setDefaultLang('en_US');
+		$langs->loadLangs(array('extraitcompte@extraitcompte'));
+		self::assertSame('Classic', $langs->transnoentities('ModelClassic'));
+		self::assertSame('Open Item', $langs->transnoentities('ModelOpenitem'));
+	}
+
+	public function testExportsUseTheThirdpartyLanguage(): void
+	{
+		// The PDF/XLSX are documents of the thirdparty: they must be issued
+		// in its default_lang, while the screen keeps the user language.
+		$export = file_get_contents(__DIR__.'/../../class/ExtraitCompteExport.class.php');
+		self::assertIsString($export);
+		self::assertSame(2, substr_count($export, "setDefaultLang(\$data['client']->default_lang)"), 'streamPdf/streamXlsx do not switch to the thirdparty language');
+	}
+
 	public function testCardPageLoadsTheModuleLangDomain(): void
 	{
 		// card.php streams the exports before llxHeader(), so it must

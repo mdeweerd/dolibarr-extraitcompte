@@ -19,9 +19,9 @@ AdjustedToIncludeUnpaidInvoices = Ajusté pour inclure les factures non payées
 
 # Statement models (FR-8)
 ModelSelection = Modèle
-ModelClassic = Détail des factures
+ModelClassic = Classique
 ModelBalanceforward = Solde progressif
-ModelOpenitem = Factures ouvertes
+ModelOpenitem = Postes ouverts
 ModelAging = Balance âgée
 ModelAll = Tous les modèles
 DefaultModel = Modèle par défaut

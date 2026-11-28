@@ -19,9 +19,9 @@ AdjustedToIncludeUnpaidInvoices = Adjusted to include unpaid invoices
 
 # Statement models (FR-8)
 ModelSelection = Model
-ModelClassic = Invoice detail
+ModelClassic = Classic
 ModelBalanceforward = Running balance
-ModelOpenitem = Open invoices
+ModelOpenitem = Open Item
 ModelAging = Aging report
 ModelAll = All models
 DefaultModel = Default statement model

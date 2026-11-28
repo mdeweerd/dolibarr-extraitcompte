@@ -119,6 +119,11 @@ class ExtraitCompteExport
 	{
 		global $langs, $mysoc;
 
+		// The document is issued in the language of the thirdparty; the
+		// screen keeps the language of the user.
+		if (!empty($data['client']->default_lang)) {
+			$langs->setDefaultLang($data['client']->default_lang);
+		}
 		$langs->loadLangs(array("companies", "bills", "payments", "extraitcompte@extraitcompte"));
 
 		$statement = new ExtraitCompte($this->db);
@@ -374,6 +379,11 @@ class ExtraitCompteExport
 		require_once DOL_DOCUMENT_ROOT.'/includes/Psr/autoloader.php';
 		require_once PHPEXCELNEW_PATH.'Spreadsheet.php';
 
+		// The document is issued in the language of the thirdparty; the
+		// screen keeps the language of the user.
+		if (!empty($data['client']->default_lang)) {
+			$langs->setDefaultLang($data['client']->default_lang);
+		}
 		$langs->loadLangs(array("companies", "bills", "payments", "extraitcompte@extraitcompte"));
 
 		$statement = new ExtraitCompte($this->db);
@@ -383,7 +393,10 @@ class ExtraitCompteExport
 		$sheet_index = 0;
 		foreach ($this->exportModels($model) as $one_model) {
 			$sheet = $sheet_index === 0 ? $spreadsheet->getActiveSheet() : $spreadsheet->createSheet();
-			$sheet->setTitle($one_model);
+			// Sheet tab in the document language, not the raw model code
+			// (Excel caps sheet titles at 31 chars)
+			$models = $statement->getModels();
+			$sheet->setTitle(substr(isset($models[$one_model]) ? $models[$one_model] : $one_model, 0, 31));
 
 			$sheet->setCellValue('A1', $statement->getStatementTitle($data));
 			$sheet->getStyle('A1')->getFont()->setBold(true);
