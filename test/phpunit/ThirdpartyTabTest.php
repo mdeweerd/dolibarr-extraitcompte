@@ -249,5 +249,9 @@ class ThirdpartyTabTest extends TestCase
 			'the activation replay kept the tab condition of an older version instead of the current one'
 		);
 		self::assertTrue((bool) verifCond((string) $newparts[4], '2'), 'the refreshed tab condition evaluates false for the granted user');
+		// The tab URL uses the canonical module directory ("extraitcompte"):
+		// a path derived from the deployed location breaks when the module
+		// is installed through a symlink named differently from the repo.
+		self::assertSame('/extraitcompte/card.php?id=__ID__', (string) $newparts[5], 'the refreshed tab URL does not use the canonical module directory');
 	}
 }

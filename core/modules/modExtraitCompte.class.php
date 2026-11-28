@@ -68,10 +68,11 @@ class modExtraitCompte extends DolibarrModules
         $r = 0;
 
         // $this->tabs[$r] = 'thirdparty:+extraitcompte:ExtraitCompte:$user->rights->extraitcompte->read:/custom/extraitcompte/card.php?id=__ID__';
-        // Module directory name (two parents up from this file), e.g. "extraitcompte"
-        $moduledir = basename(dirname(__DIR__, 2));
-        $taburl = '/'.$moduledir.'/card.php?id=__ID__';
-        $this->tabs[$r] = array('data' => 'thirdparty:+extraitcompte:ExtraitCompte:extraitcompte@extraitcompte:$user->hasRight("extraitcompte", "read"):'.$taburl, 'entity' => 0);
+        // The module directory name is fixed ("extraitcompte", as in
+        // rights_class and langfiles): deriving it from the real path of
+        // this file breaks when the module is deployed through a symlink
+        // whose name differs from the repository directory.
+        $this->tabs[$r] = array('data' => 'thirdparty:+extraitcompte:ExtraitCompte:extraitcompte@extraitcompte:$user->hasRight("extraitcompte", "read"):/extraitcompte/card.php?id=__ID__', 'entity' => 0);
     }
 
     public function init($options = '')
