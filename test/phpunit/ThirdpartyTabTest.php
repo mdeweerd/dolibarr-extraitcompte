@@ -27,12 +27,27 @@
  *          constants at every init()).
  *
  *          Bootstraps against the Dolibarr instance of test.yml the
- *          way .ci/scripts/activate-module.php does: DOLIBARR_HTDOCS
- *          points at htdocs, and user 1 holds the module right after
- *          the activation script granted it.
+ *          way .ci/scripts/activate-module.php does, at file scope
+ *          so the handles master.inc.php assigns become globals (see
+ *          the comment before the class): DOLIBARR_HTDOCS points at
+ *          htdocs, and user 1 holds the module right after the
+ *          activation script granted it.
  */
 
 use PHPUnit\Framework\TestCase;
+
+// Bootstrap at file scope, before the class declaration: PHPUnit loads a
+// test file in the global scope, and master.inc.php assigns its handles
+// ($db, $conf, $langs, $user, ...) with plain assignments in the scope of
+// the include. Required from inside a method like setUpBeforeClass, those
+// handles stay local to that method while the core helpers read them back
+// through "global $xxx"; at file scope they become real globals.
+$htdocs = getenv('DOLIBARR_HTDOCS');
+if ($htdocs && is_file($htdocs.'/master.inc.php')) {
+	require_once $htdocs.'/master.inc.php';
+	require_once DOL_DOCUMENT_ROOT.'/societe/class/societe.class.php';
+	require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
+}
 
 class ThirdpartyTabTest extends TestCase
 {
@@ -44,13 +59,9 @@ class ThirdpartyTabTest extends TestCase
 
 	public static function setUpBeforeClass(): void
 	{
-		$htdocs = getenv('DOLIBARR_HTDOCS');
-		if (!$htdocs || !file_exists($htdocs.'/master.inc.php')) {
+		if (empty($GLOBALS['db']) || !is_object($GLOBALS['db'])) {
 			self::fail('DOLIBARR_HTDOCS must point at the htdocs of a Dolibarr instance (see .github/workflows/test.yml)');
 		}
-		require_once $htdocs.'/master.inc.php';
-		require_once DOL_DOCUMENT_ROOT.'/societe/class/societe.class.php';
-		require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
 		self::$db = $GLOBALS['db'];
 	}
 
