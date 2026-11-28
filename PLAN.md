@@ -120,14 +120,14 @@
       still unpaid at the start date, and their payments received in
       the period become movements of the period (the previous balance
       counted the remaining at the extraction date, which already
-      included those payments: a double count of 9 695,00 on the
-      reference account); a credit note of the period is carried by
+      included those payments: a double count on the reference
+      account); a credit note of the period is carried by
       its own invoice row and the discount it consumes appears once,
       as the payment line of the target invoice (the dispatch of an
       avoir was counted up to three times: its invoice row, its
       credit event and its payment line); the closing balance now
-      matches the classic, openitem and aging models (6 656,10 for
-      the TRADIFRENCH extract instead of -7 254,06). The classic
+      matches the classic, openitem and aging models (verified on a
+      real client account, figures redacted). The classic
       report widens the reference and status columns (17 and 12 mm,
       the payments column narrows to 54 mm): an invoice reference
       and a status label never lose a character.
