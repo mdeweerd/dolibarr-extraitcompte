@@ -386,14 +386,24 @@ class BalanceForwardAmountsTest extends TestCase
 		$facture->date = strtotime($date);
 		$facture->date_lim_reglement = strtotime($date);
 		$result = $facture->create($user);
-		self::assertGreaterThan(0, $result, 'cannot create the invoice: '.(string) $facture->error);
+		self::assertGreaterThan(0, $result, 'cannot create the invoice: '.implode(', ', array_filter(array_merge(array((string) $facture->error), (array) $facture->errors))));
 		self::$invoice_ids[] = (int) $facture->id;
 
 		$result = $facture->addline('Amount test line', $unitprice, $qty, 0);
 		self::assertGreaterThan(0, $result, 'cannot add the invoice line: '.(string) $facture->error);
 
-		$result = $facture->validate($user);
-		self::assertGreaterThan(0, $result, 'cannot validate the invoice: '.(string) $facture->error);
+		// validate() runs with its documented notrigger argument: the
+		// rows the statement reads (reference, status, lines, amounts)
+		// are all written before the trigger calls, and the trigger
+		// chain of the CI instance on BILL_VALIDATE (unalterable log of
+		// the demo data, agenda events) only fills side tables the
+		// statement never reads.
+		$result = $facture->validate($user, '', 0, 1);
+		self::assertGreaterThan(
+			0,
+			$result,
+			'cannot validate the invoice: '.implode(', ', array_filter(array_merge(array((string) $facture->error), (array) $facture->errors, array((string) self::$db->lasterror()))))
+		);
 
 		return $facture;
 	}
@@ -411,7 +421,11 @@ class BalanceForwardAmountsTest extends TestCase
 		$paiement->paiementid = self::paymentModeId();
 		$paiement->num_payment = 'ExtraitCompte test';
 		$result = $paiement->create($user);
-		self::assertGreaterThan(0, $result, 'cannot create the payment: '.(string) $paiement->error);
+		self::assertGreaterThan(
+			0,
+			$result,
+			'cannot create the payment: '.implode(', ', array_filter(array_merge(array((string) $paiement->error), (array) $paiement->errors, array((string) self::$db->lasterror()))))
+		);
 		self::$payment_ids[] = (int) $paiement->id;
 	}
 
