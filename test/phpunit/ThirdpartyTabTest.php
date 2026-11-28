@@ -184,7 +184,8 @@ class ThirdpartyTabTest extends TestCase
 		dol_include_once('extraitcompte/core/modules/modExtraitCompte.class.php');
 		self::assertTrue(class_exists('modExtraitCompte'), 'modExtraitCompte cannot be loaded from the deployed module');
 		$module = new modExtraitCompte(self::$db);
-		self::assertSame(0, $module->init(), 'the activation replay failed: '.(string) $module->error);
+		// DolibarrModules::_init() returns 1 on success, 0 on error.
+		self::assertSame(1, $module->init(), 'the activation replay failed: '.(string) $module->error);
 
 		// The activation wrote the condition of the current descriptor,
 		// and it evaluates true for the granted user.
