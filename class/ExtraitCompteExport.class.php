@@ -285,6 +285,7 @@ class ExtraitCompteExport
 	 * @param ExtraitCompteMatrix $matrix Table matrix
 	 * @param float|int $tab_top Y position of the table top
 	 * @param float|int $default_font_size Default font size
+	 * @param string $continuation Period/date mention repeated on continuation pages
 	 * @return void
 	 */
 	private function pdfTableMatrix($pdf, $matrix, $tab_top, $default_font_size, $continuation = '')
