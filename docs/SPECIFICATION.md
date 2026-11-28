@@ -1,8 +1,9 @@
 # Specification - extraitcompte
 
 Baseline specification of the behaviour of the ExtraitCompte module,
-updated with the statement models, the exports (1.1) and the running
-balance movements (1.2): the document states what exists and is the
+updated with the statement models, the exports (1.1), the running
+balance movements (1.2) and the currency mention (1.3): the document
+states what exists and is the
 reference for every commit and test.
 Anything not stated here is out of scope.
 
@@ -90,6 +91,12 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
 - FR-10 XLSX export: a button on the page streams a spreadsheet built
   with the core PhpSpreadsheet, one sheet per model, the reserve
   statement under the sheet title.
+- FR-11 Currency of the amounts: every model states the main currency
+  of the instance once, with the label of the currency and its ISO
+  code ("Montants en Euros (EUR)" in the document language): under
+  the title of the page, in the head of every PDF page and under the
+  title of every XLSX sheet. Invoice totals and payments are recorded
+  in the main currency of the instance.
 
 ## Non-functional requirements
 

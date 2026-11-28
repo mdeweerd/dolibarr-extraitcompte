@@ -132,6 +132,14 @@
       the payments column narrows to 54 mm): an invoice reference
       and a status label never lose a character.
 
+- [ ] Currency of the amounts on every statement surface, from the
+      same client reports (issue #4 follow-up).
+      Done: getCurrencyLine() states the main currency of the instance
+      with the label of the core dict translations and its ISO code
+      (Montants en Euros (EUR)); the page prints it under the title,
+      the head of every PDF page and the A5 row of every XLSX sheet
+      carry it (FR-11).
+
 ## Later / on demand
 
 - A matrix leg on another Dolibarr series, if the module must support
