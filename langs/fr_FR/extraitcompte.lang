@@ -62,4 +62,3 @@ OpeningBalance = Solde au %s
 ClosingBalance = Solde de clôture
 InvoiceMovement = Facture %s
 PaymentMovement = Paiement %s
-CreditNoteMovement = Avoir %s

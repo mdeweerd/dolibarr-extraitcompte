@@ -62,4 +62,3 @@ OpeningBalance = Balance as of %s
 ClosingBalance = Closing balance
 InvoiceMovement = Invoice %s
 PaymentMovement = Payment %s
-CreditNoteMovement = Credit note %s
