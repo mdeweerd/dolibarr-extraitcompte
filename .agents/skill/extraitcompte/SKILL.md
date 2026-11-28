@@ -16,6 +16,9 @@ Load and follow this file before touching anything in this repository.
   .phan/config.php.
 - The module lives at the ROOT of this repository; in CI it is deployed
   as a real copy into htdocs/custom/extraitcompte/ (test.yml).
+- How to verify a tab/page against a local instance without a web server:
+  verify-instance-local.md (setup, activation, CLI tab check, cycle,
+  PHPUnit).
 
 ## Pinned references
 
