@@ -79,6 +79,20 @@ class LangFallbackTest extends TestCase
 		self::assertSame('Date', $langs->trans('ColDate'));
 	}
 
+	public function testEnInFallsBackToEnUsForTheDocumentMentionKeys(): void
+	{
+		global $langs;
+
+		// The period range and the extraction date printed in every page
+		// head and every sheet head of the exports.
+		$langs->setDefaultLang('en_IN');
+		$langs->loadLangs(array('extraitcompte@extraitcompte'));
+		foreach (array('ReportPeriodInfo', 'ExtractionDate', 'StatementUnderReserve') as $key) {
+			self::assertNotSame($key, $langs->trans($key), "en_IN shows the raw key $key: the fallback to en_US is broken");
+		}
+		self::assertStringContainsString('Issued on', $langs->trans('ExtractionDate'));
+	}
+
 	public function testCardPageLoadsTheModuleLangDomain(): void
 	{
 		// card.php streams the exports before llxHeader(), so it must

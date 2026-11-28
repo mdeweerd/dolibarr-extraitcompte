@@ -119,7 +119,7 @@ class ExtraitCompteExport
 	{
 		global $langs, $mysoc;
 
-		$langs->loadLangs(array("companies", "bills", "payments"));
+		$langs->loadLangs(array("companies", "bills", "payments", "extraitcompte@extraitcompte"));
 
 		$statement = new ExtraitCompte($this->db);
 
@@ -139,10 +139,14 @@ class ExtraitCompteExport
 		$pdf->SetCreator('Dolibarr '.DOL_VERSION);
 		$pdf->SetAuthor($langs->transnoentities((string) $mysoc->name));
 
+		// Mention repeated on every continuation page of a model table
+		$continuation = $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day'))
+			.' - '.$langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day'));
+
 		foreach ($this->exportModels($model) as $one_model) {
 			$pdf->AddPage();
 			$tab_top = $this->pdfPageHead($pdf, $statement, $data, $one_model, $default_font_size);
-			$this->pdfTableMatrix($pdf, $statement->getTableMatrix($data, $one_model), $tab_top, $default_font_size);
+			$this->pdfTableMatrix($pdf, $statement->getTableMatrix($data, $one_model), $tab_top, $default_font_size, $continuation);
 		}
 
 		// Core footer on every page (free text EXTRAITCOMPTE_FREE_TEXT)
@@ -209,6 +213,9 @@ class ExtraitCompteExport
 		$posy += 5;
 		$pdf->SetXY($posx, $posy);
 		$pdf->MultiCell(100, 4, $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')), '', 'R');
+		$posy += 5;
+		$pdf->SetXY($posx, $posy);
+		$pdf->MultiCell(100, 4, $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')), '', 'R');
 
 		// Addresses (emitter left, client right)
 		$posy = max($posy + 7, $this->marge_haute + 14);
@@ -275,7 +282,7 @@ class ExtraitCompteExport
 	 * @param float|int $default_font_size Default font size
 	 * @return void
 	 */
-	private function pdfTableMatrix($pdf, $matrix, $tab_top, $default_font_size)
+	private function pdfTableMatrix($pdf, $matrix, $tab_top, $default_font_size, $continuation = '')
 	{
 		global $langs;
 
@@ -322,7 +329,12 @@ class ExtraitCompteExport
 
 			if ($y + $height > $bottom) {
 				$pdf->AddPage();
+				$pdf->SetFont('', '', max(6, $font_size - 1));
 				$pdf->SetXY($this->marge_gauche, $this->marge_haute);
+				if ($continuation !== '') {
+					$pdf->MultiCell(0, 4, $langs->convToOutputCharset($continuation), 0, 'L');
+				}
+				$pdf->SetXY($this->marge_gauche, $pdf->GetY() + 2);
 				$this->pdfTableHeader($pdf, $matrix, $widths, $font_size);
 				$y = $pdf->GetY();
 			}
@@ -362,7 +374,7 @@ class ExtraitCompteExport
 		require_once DOL_DOCUMENT_ROOT.'/includes/Psr/autoloader.php';
 		require_once PHPEXCELNEW_PATH.'Spreadsheet.php';
 
-		$langs->loadLangs(array("companies", "bills", "payments"));
+		$langs->loadLangs(array("companies", "bills", "payments", "extraitcompte@extraitcompte"));
 
 		$statement = new ExtraitCompte($this->db);
 
@@ -378,10 +390,12 @@ class ExtraitCompteExport
 			$sheet->getStyle('A1')->getFont()->setSize(12);
 			$sheet->setCellValue('A2', $langs->transnoentities('StatementUnderReserve'));
 			$sheet->getStyle('A2')->getFont()->setItalic(true);
+			$sheet->setCellValue('A3', $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')));
+			$sheet->setCellValue('A4', $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')));
 
 			$matrix = $statement->getTableMatrix($data, $one_model);
 
-			$row_num = 4;
+			$row_num = 6;
 			$col = 0;
 			foreach ($matrix['columns'] as $label) {
 				$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $label);

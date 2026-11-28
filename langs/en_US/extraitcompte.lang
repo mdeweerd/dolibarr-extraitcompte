@@ -14,6 +14,7 @@ All = All
 Copy = Copy
 CopiedToClipboard = Copied to clipboard!
 ReportPeriodInfo = Report period: %s to %s
+ExtractionDate = Issued on %s
 AdjustedToIncludeUnpaidInvoices = Adjusted to include unpaid invoices
 
 # Statement models (FR-8)
