@@ -80,6 +80,12 @@
       directory_list carry the four includes paths;
       .ci/dolibarr-runtime.php defines PHPEXCELNEW_PATH for the
       analysers.
+      Phan follow-up: the released Phan (6.0.11) does not read
+      @phpstan- annotations (that starts at 6.1.0), so the shared
+      array-shape aliases are declared twice in the class doc
+      comments, @phpstan-type for PHPStan and @phan-type for Phan
+      (both single line, the Phan form with the = sign); the plain
+      @param/@return annotations stay readable by either analyser.
 
 ## Later / on demand
 
