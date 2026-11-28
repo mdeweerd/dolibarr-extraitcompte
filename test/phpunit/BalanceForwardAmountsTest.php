@@ -77,6 +77,9 @@ class BalanceForwardAmountsTest extends TestCase
 	/** @var User|null CI user loaded with the rights the fixture needs */
 	private static $ciuser;
 
+	/** @var string|null Saved state of the blockedlog module of the instance, restored in tearDownAfterClass */
+	private static $blockedlog_state = null;
+
 	/** @var bool */
 	private static $fixture_ready = false;
 
@@ -112,6 +115,11 @@ class BalanceForwardAmountsTest extends TestCase
 			foreach (self::$granted_rights as $rightid) {
 				$user->delrights($rightid, '', '', 0, 1);
 			}
+		}
+		if (self::$blockedlog_state !== null) {
+			global $conf;
+			$conf->modules['blockedlog'] = self::$blockedlog_state;
+			self::$blockedlog_state = null;
 		}
 	}
 
@@ -279,6 +287,22 @@ class BalanceForwardAmountsTest extends TestCase
 		self::ensureUserRight($user, 'facture', 'invoice_advance', 'validate');
 		self::ensureUserRight($user, 'societe', 'client', 'voir');
 		self::$ciuser = $user;
+
+		// The unalterable log of the CI demo instance cannot sign
+		// anything: its HMAC key is crypted with the instance-unique
+		// key of the machine that built the dump, and its decryption
+		// fails on the runner, so every tracked trigger of the module
+		// fails there (the payment creation below is one). The trigger
+		// runner skips the triggers of a module its isModEnabled()
+		// does not see, so the fixture disables the module in memory
+		// for its own writes only and restores it in
+		// tearDownAfterClass: no row the statement reads comes from
+		// the blocked log anyway.
+		global $conf;
+		if (!empty($conf->modules['blockedlog'])) {
+			self::$blockedlog_state = $conf->modules['blockedlog'];
+			unset($conf->modules['blockedlog']);
+		}
 
 		$societe = new Societe(self::$db);
 		$societe->name = 'ExtraitCompte Amounts Test';
