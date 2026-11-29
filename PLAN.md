@@ -140,6 +140,19 @@
       the head of every PDF page and the A5 row of every XLSX sheet
       carry it (FR-11).
 
+- [ ] Instance test of the running balance amounts, from the same
+      follow-up (issue #4).
+      Done: test/phpunit/BalanceForwardAmountsTest.php seeds a third
+      party through the core classes with the regression account of
+      the balance fix (an older invoice paid inside the period, a
+      settled older invoice, a partially paid invoice of the period,
+      a credit note consumed as a discount) and asserts the opening
+      balance, the movements counted once, the running balances
+      cent-exact and the closing balance equal to the classic total
+      remaining due (NFR-6); the fixture deletes everything it
+      created. The statement is a financial document its reader
+      relies on in court.
+
 ## Later / on demand
 
 - A matrix leg on another Dolibarr series, if the module must support

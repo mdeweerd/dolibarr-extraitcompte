@@ -2,8 +2,8 @@
 
 Baseline specification of the behaviour of the ExtraitCompte module,
 updated with the statement models, the exports (1.1), the running
-balance movements (1.2) and the currency mention (1.3): the document
-states what exists and is the
+balance movements (1.2), the currency mention (1.3) and the amounts
+instance test (1.4): the document states what exists and is the
 reference for every commit and test.
 Anything not stated here is out of scope.
 
@@ -116,6 +116,16 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   (price2num 'MT'); a fully paid invoice whose float difference
   leaves a residue shows 0,00, never the 0,00000000 that price()
   produces from that residue.
+- NFR-6 Amount correctness under test: an instance test
+  (test/phpunit/BalanceForwardAmountsTest.php) seeds a third party
+  through the core classes (Facture, Paiement, DiscountAbsolute) and
+  asserts the statement amounts cent-exact, whatever the language and
+  the currency of the instance: the opening balance (part of the older
+  invoices still due at the start date), each movement counted once
+  (the credit note of the period and its consumed discount included),
+  and the closing balance equal to the total remaining due of the
+  classic model. The statement is a financial document its reader
+  relies on in court; the fixture deletes everything it created.
 
 ## Acceptance criteria summary
 
