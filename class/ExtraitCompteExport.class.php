@@ -578,9 +578,13 @@ class ExtraitCompteExport
 		}
 		$writer->save($tmpfile);
 
-		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-		header('Content-Disposition: attachment; filename="'.$filename.'"');
-		header('Content-Length: '.(string) filesize($tmpfile));
+		// Guarded: when some output was already sent (test runners),
+		// header() would raise a warning instead of setting the headers
+		if (!headers_sent()) {
+			header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+			header('Content-Disposition: attachment; filename="'.$filename.'"');
+			header('Content-Length: '.(string) filesize($tmpfile));
+		}
 
 		readfile($tmpfile);
 		unlink($tmpfile);
