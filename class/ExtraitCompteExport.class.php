@@ -555,6 +555,11 @@ class ExtraitCompteExport
 			}
 			$sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont()->setBold(true);
 
+			// Visible line breaks in the cells holding several lines (the
+			// payments column of the classic model joins them with "\n"):
+			// Excel wraps a cell only when its style asks for it
+			$sheet->getStyle('A6:'.$this->sheetRangeEnd($matrix, $row_num))->getAlignment()->setWrapText(true);
+
 			$col_count = count($matrix['columns']);
 			for ($col = 0; $col < $col_count; $col++) {
 				$sheet->getColumnDimension(chr(65 + $col))->setAutoSize(true);

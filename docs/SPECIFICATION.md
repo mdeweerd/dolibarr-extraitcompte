@@ -101,7 +101,9 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   grows and the data always start below the tallest header.
 - FR-10 XLSX export: a button on the page streams a spreadsheet built
   with the core PhpSpreadsheet, one sheet per model, the reserve
-  statement under the sheet title.
+  statement under the sheet title. The data range of every sheet has
+  wrapText on, so the line breaks of the multi-line cells (the payments
+  column of the classic model) are visible in Excel.
 - FR-11 Currency of the amounts: every model states the main currency
   of the instance once, with the label of the currency and its ISO
   code ("Montants en Euros (EUR)" in the document language): under
