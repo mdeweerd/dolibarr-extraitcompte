@@ -2,8 +2,9 @@
 
 Baseline specification of the behaviour of the ExtraitCompte module,
 updated with the statement models, the exports (1.1), the running
-balance movements (1.2), the currency mention (1.3) and the amounts
-instance test (1.4): the document states what exists and is the
+balance movements (1.2), the currency mention (1.3), the amounts
+instance test (1.4) and the abandoned invoices of the opening
+balance (1.5): the document states what exists and is the
 reference for every commit and test.
 Anything not stated here is out of scope.
 
@@ -56,7 +57,11 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   the start date instead of backtracking, because its movements
   restart from that balance. The opening balance carries the part of
   the older invoices still unpaid at the start date; the payments they
-  receive during the period are movements of the period.
+  receive during the period are movements of the period. An invoice
+  classified abandoned (Dolibarr status 3) is not due anymore: it
+  feeds neither the opening balance nor any movement, not even for
+  the payments it still receives in the period, the same way the
+  backtrack rule skips it.
 - FR-5 Copy button (clipboard) and print stylesheet on the extract
   table.
 - FR-6 Admin page (admin/extraitcompte.php) with the module status;
@@ -116,12 +121,15 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   (price2num 'MT'); a fully paid invoice whose float difference
   leaves a residue shows 0,00, never the 0,00000000 that price()
   produces from that residue.
-- NFR-6 Amount correctness under test: an instance test
-  (test/phpunit/BalanceForwardAmountsTest.php) seeds a third party
+- NFR-6 Amount correctness under test: instance tests
+  (test/phpunit/BalanceForwardAmountsTest.php,
+  test/phpunit/AbandonedOpeningBalanceTest.php) seed a third party
   through the core classes (Facture, Paiement, DiscountAbsolute) and
-  asserts the statement amounts cent-exact, whatever the language and
+  assert the statement amounts cent-exact, whatever the language and
   the currency of the instance: the opening balance (part of the older
-  invoices still due at the start date), each movement counted once
+  invoices still due at the start date, never the part of an
+  abandoned invoice nor the payment it receives in the period), each
+  movement counted once
   (the credit note of the period and its consumed discount included),
   and the closing balance equal to the total remaining due of the
   classic model. The statement is a financial document its reader

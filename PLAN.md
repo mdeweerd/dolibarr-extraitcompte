@@ -132,6 +132,27 @@
       the payments column narrows to 54 mm): an invoice reference
       and a status label never lose a character.
 
+- [ ] Opening balance against abandoned invoices, from a second real
+      extract inconsistency (follow-up of the running balance).
+      Done: an invoice classified abandoned (Dolibarr status 3) is
+      not due anymore, and the backtrack rule already skips it when
+      it decides the start date, but the opening balance branch of
+      the balanceforward model still counted its remaining at the
+      start date and the payments it received in the period as
+      movements: on the reference extract the closing balance was
+      higher than the total due of the classic, openitem and aging
+      models by exactly the abandoned part those payments had
+      reduced. The opening balance branch now skips the abandoned
+      invoices entirely (no balance contribution, no movement for
+      their in-period payments), and
+      test/phpunit/AbandonedOpeningBalanceTest.php seeds the
+      regression account (a pre-period invoice abandoned after a
+      partial in-period payment, a validated pre-period invoice
+      still due, a partially paid invoice of the period) and asserts
+      the opening balance free of the abandoned part, the movements
+      free of its payment, and the closing balance equal to the
+      classic total remaining due (NFR-6, SPECIFICATION 1.5).
+
 - [ ] Currency of the amounts on every statement surface, from the
       same client reports (issue #4 follow-up).
       Done: getCurrencyLine() states the main currency of the instance
