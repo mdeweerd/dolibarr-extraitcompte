@@ -73,7 +73,10 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   right send ($user->rights->extraitcompte->send,
   hasRight('extraitcompte', 'send')), gates the send-by-email action
   and its button: the action requires both rights plus the CSRF token.
-- FR-8 Statement models: classic (invoice detail, the 1.0 layout),
+- FR-8 Statement models: classic (invoice detail, the 1.0 layout,
+  ending with the total row of its matrix - RowTotal, totals HT/TVA/
+  TTC/paid and the total remaining due - so the page shows the same
+  totals as the PDF and XLSX exports),
   balanceforward (opening balance, movements with a running balance,
   closing balance), openitem (unpaid invoices with due date and days
   late), aging (amounts bucketed by days past due: not due, 1-30,

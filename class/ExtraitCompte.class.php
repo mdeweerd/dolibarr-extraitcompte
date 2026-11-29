@@ -602,7 +602,9 @@ class ExtraitCompte
 
 	/**
 	 * Display the classic statement table: per-invoice detail with the
-	 * payments under each invoice (FR-2).
+	 * payments under each invoice, and the total row of the matrix
+	 * (FR-2), so the page shows the same totals as the PDF and XLSX
+	 * exports.
 	 *
 	 * @param ExtraitCompteData $data Prepared statement data
 	 * @return void
@@ -648,6 +650,16 @@ class ExtraitCompte
 			print '</td>';
 			print '</tr>';
 		}
+
+		// Total row: the cells of the classic matrix total, so the page
+		// carries the same totals (HT, TVA, TTC, paid, remaining due)
+		// as the PDF and XLSX exports
+		$matrix = $this->getTableMatrix($data, 'classic');
+		print '<tr class="liste_total">';
+		foreach ($matrix['total'] as $i => $cell) {
+			print '<td'.($matrix['aligns'][$i] == 'R' ? ' class="right"' : '').'>'.dol_escape_htmltag($cell).'</td>';
+		}
+		print '</tr>';
 
 		print '</table>';
 	}
