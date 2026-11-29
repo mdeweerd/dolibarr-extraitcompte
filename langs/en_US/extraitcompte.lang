@@ -24,6 +24,7 @@ ModelClassic = Classic
 ModelBalanceforward = Running balance
 ModelOpenitem = Open Item
 ModelAging = Aging report
+ModelDebtstatement = Debt statement
 ModelAll = All models
 DefaultModel = Default statement model
 ErrorBadStatementModel = Unknown statement model

@@ -24,6 +24,7 @@ ModelClassic = Classique
 ModelBalanceforward = Solde progressif
 ModelOpenitem = Postes ouverts
 ModelAging = Balance âgée
+ModelDebtstatement = État de dettes
 ModelAll = Tous les modèles
 DefaultModel = Modèle par défaut
 ErrorBadStatementModel = Modèle d'extrait inconnu

@@ -82,7 +82,7 @@ class ExtraitCompteExport
 	private function exportModels($model)
 	{
 		if ($model == 'all') {
-			return array('classic', 'balanceforward', 'openitem', 'aging');
+			return array('classic', 'balanceforward', 'openitem', 'aging', 'debtstatement');
 		}
 
 		return array($model);

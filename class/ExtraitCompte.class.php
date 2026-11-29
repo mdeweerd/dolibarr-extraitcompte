@@ -28,7 +28,7 @@ class ExtraitCompte
 	/**
 	 * Statement codes, in selection order.
 	 */
-	public const MODELS = array('classic', 'balanceforward', 'openitem', 'aging', 'all');
+	public const MODELS = array('classic', 'balanceforward', 'openitem', 'aging', 'debtstatement', 'all');
 
 	/**
 	 * @param DoliDB $db Database handler
@@ -384,7 +384,7 @@ class ExtraitCompte
 		print '<h1>' . $this->getStatementTitle($data) . '</h1>';
 		print '<div class="opacitymedium">' . $this->getCurrencyLine() . '</div>';
 
-		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging') : array($model);
+		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging', 'debtstatement') : array($model);
 		foreach ($models as $one_model) {
 			print '<h2>' . $langs->transnoentities('Model'.ucfirst($one_model)) . '</h2>';
 			if ($one_model == 'classic') {
@@ -560,6 +560,30 @@ class ExtraitCompte
 					$rows[] = $cells;
 				}
 				$total = array($langs->transnoentities('RowTotal'), '', $this->priceTot($sums[0]), $this->priceTot($sums[1]), $this->priceTot($sums[2]), $this->priceTot($sums[3]), $this->priceTot($sums[4]), $this->priceTot($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
+				break;
+			case 'debtstatement':
+				// État de dettes (FR-14), the format French courts ask a
+				// creditor to produce to prove a debt (injonction de payer,
+				// déclaration de créance): every document of the period
+				// with its date, reference, due date, TTC amount, what was
+				// paid on it and what remains, then the solde dû. Paid
+				// documents stay listed: the court reads the whole
+				// account, not only the open items.
+				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'));
+				$aligns = array('L', 'L', 'L', 'R', 'R', 'R');
+				$weights = array(24, 34, 24, 30, 30, 32);
+				$rows = array();
+				foreach (array_reverse($data['lines']) as $line) {
+					$rows[] = array(
+						dol_print_date($line['date'], 'day'),
+						$line['ref'],
+						dol_print_date($line['due'], 'day'),
+						$this->priceTot($line['total_ttc']),
+						$this->priceTot($line['paid']),
+						$this->priceTot($line['remaining'])
+					);
+				}
+				$total = array($langs->transnoentities('ColTotalDue'), '', '', $this->priceTot($data['total_ttc']), $this->priceTot($data['total_paid']), $this->priceTot($data['total_remaining']));
 				break;
 			default:
 				// classic: per-invoice detail, the historical view

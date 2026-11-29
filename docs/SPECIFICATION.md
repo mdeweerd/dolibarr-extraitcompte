@@ -108,6 +108,15 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   the title of the page, in the head of every PDF page and under the
   title of every XLSX sheet. Invoice totals and payments are recorded
   in the main currency of the instance.
+- FR-14 Debt statement model (debtstatement): the état de dettes French
+  courts ask a creditor to produce to prove a debt (requête en
+  injonction de payer, déclaration de créance in a collective
+  proceeding): every document of the period listed with its date,
+  reference, due date, TTC amount, amount paid on it and remaining
+  due - paid documents stay listed, the court reads the whole account
+  - and a total row carrying the solde dû (ColTotalDue). Available on
+  the page, in the model selector, in 'all', and in the PDF and XLSX
+  exports like every other model.
 - FR-12 Draft documents excluded: an invoice in draft status appears
   in no statement model (page, PDF, XLSX) and never triggers the
   backtrack rule of FR-4 (class/ExtraitCompte.class.php,
