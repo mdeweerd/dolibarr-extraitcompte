@@ -221,6 +221,9 @@ class ExtraitCompteExport
 		$posy += 5;
 		$pdf->SetXY($posx, $posy);
 		$pdf->MultiCell(100, 4, $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')), '', 'R');
+		$posy += 5;
+		$pdf->SetXY($posx, $posy);
+		$pdf->MultiCell(100, 4, $statement->getCurrencyLine(), '', 'R');
 
 		// Addresses (emitter left, client right)
 		$posy = max($posy + 7, $this->marge_haute + 14);
@@ -424,6 +427,7 @@ class ExtraitCompteExport
 			$sheet->getStyle('A2')->getFont()->setItalic(true);
 			$sheet->setCellValue('A3', $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')));
 			$sheet->setCellValue('A4', $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')));
+			$sheet->setCellValue('A5', $statement->getCurrencyLine());
 
 			$matrix = $statement->getTableMatrix($data, $one_model);
 

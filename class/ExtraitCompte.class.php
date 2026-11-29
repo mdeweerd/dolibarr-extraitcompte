@@ -80,6 +80,29 @@ class ExtraitCompte
 	}
 
 	/**
+	 * Currency of the statement amounts (FR-11): the invoice totals and
+	 * the payments are recorded in the main currency of the instance
+	 * ($conf->currency), so every model states it once with its label
+	 * and its ISO code ("Montants en Euros (EUR)" in the document
+	 * language).
+	 *
+	 * @return string Translated currency mention
+	 */
+	public function getCurrencyLine()
+	{
+		global $conf, $langs;
+
+		$code = (string) $conf->currency;
+		$langs->load('dict');
+		$label = $langs->transnoentities('Currency'.$code);
+		if ($label === 'Currency'.$code || $label === '') {
+			$label = $code;
+		}
+
+		return $langs->transnoentities('AmountsInCurrency', $label, $code);
+	}
+
+	/**
 	 * Format an amount at the total precision of the instance: the
 	 * difference of two equal floats can leave a tiny residue (a paid
 	 * invoice at 1e-13), and price() then extends the decimals of the
@@ -339,6 +362,7 @@ class ExtraitCompte
 
 		print '<div id="extraitcompte-tab-content">';
 		print '<h1>' . $this->getStatementTitle($data) . '</h1>';
+		print '<div class="opacitymedium">' . $this->getCurrencyLine() . '</div>';
 
 		$models = $model == 'all' ? array('classic', 'balanceforward', 'openitem', 'aging') : array($model);
 		foreach ($models as $one_model) {

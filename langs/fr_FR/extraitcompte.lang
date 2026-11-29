@@ -15,6 +15,7 @@ Copy = Copier
 CopiedToClipboard = Copié dans le presse-papiers !
 ReportPeriodInfo = Période du rapport : du %s au %s
 ExtractionDate = Édité le %s
+AmountsInCurrency = Montants en %s (%s)
 AdjustedToIncludeUnpaidInvoices = Ajusté pour inclure les factures non payées
 
 # Statement models (FR-8)

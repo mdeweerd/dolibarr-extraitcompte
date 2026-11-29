@@ -9,3 +9,7 @@ issue, not here.
       and status columns): the workflows must be green on the head
       (php-lint, pre-commit, phpstan, phan, phpunit-smoke); the merge
       is the maintainer's decision.
+- [ ] Merge the pull request of the branch statement-currency (the
+      currency of the amounts on the page, the PDF heads and the XLSX
+      sheets), stacked on balanceforward-balance-fix: merge it after
+      that one; the workflows must be green on its head.
