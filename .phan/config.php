@@ -68,6 +68,7 @@ return [
 	'directory_list' => [
 		// Parsed for context, excluded from analysis below.
 		'dolibarr/htdocs/core',
+		'dolibarr/htdocs/ecm/class',
 		'dolibarr/htdocs/societe/class',
 		'dolibarr/htdocs/user/class',
 		'dolibarr/htdocs/compta/facture/class',

@@ -27,6 +27,7 @@ parameters:
 		- card.php
 	scanDirectories:
 		- dolibarr/htdocs/core
+		- dolibarr/htdocs/ecm/class
 		- dolibarr/htdocs/societe/class
 		- dolibarr/htdocs/user/class
 		- dolibarr/htdocs/compta/facture/class

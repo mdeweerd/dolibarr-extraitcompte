@@ -55,6 +55,45 @@ if ($export_pdf || $export_xlsx) {
     exit;
 }
 
+// Send by email (FR-13): generate the PDF of the selected model and
+// attach it to the thirdparty documents (ECM index) first, so a copy
+// stays on the card, then open the mail form of the thirdparty card
+// with the file already attached. No mode=init on the redirect: it
+// would clear the attached files of the form.
+$send_email = GETPOST('send_email', 'alpha');
+if ($send_email) {
+    // FR-13: the send action needs the email right (send) on top of the
+    // statement right (read) already enforced for the whole page, and
+    // the CSRF token
+    if (!$user->hasRight('extraitcompte', 'send')) {
+        accessforbidden();
+    }
+    if (GETPOST('token', 'alpha') !== newToken()) {
+        accessforbidden();
+    }
+    $data = $extraitCompte->prepareExtraitCompte($client_id, $start_date, $all_dates, $model);
+    if ($data !== false) {
+        $thirdparty_send = new Societe($db);
+        $thirdparty_send->fetch($client_id);
+        require_once __DIR__.'/class/ExtraitCompteExport.class.php';
+        $export = new ExtraitCompteExport($db);
+        $attached = $export->attachStatementPdf($data, $model, $thirdparty_send);
+        if ($attached !== false) {
+            require_once DOL_DOCUMENT_ROOT.'/core/class/html.formmail.class.php';
+            $formmail = new FormMail($db);
+            // Same track id as the mail form of the thirdparty card, so
+            // the file shows up attached there
+            $formmail->trackid = 'thi'.$client_id;
+            $formmail->clear_attached_files();
+            $formmail->add_attached_files($attached['fullpath'], $attached['filename'], dol_mimetype($attached['fullpath']));
+            setEventMessages($langs->trans('StatementAttachedToThirdparty', $attached['filename']), null, 'mesgs');
+            header('Location: '.DOL_URL_ROOT.'/societe/card.php?socid='.$client_id.'&action=presend#formmailbeforetitle');
+            exit;
+        }
+        setEventMessages($langs->trans('ErrorStatementAttachFailed'), null, 'errors');
+    }
+}
+
 // Include the library for dol_get_fiche_head
 require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
 
@@ -103,6 +142,9 @@ print '<input type="submit" class="button" value="'.$langs->trans("Refresh").'">
 print '<input type="submit" name="all_dates" class="button" value="'.$langs->trans("All").'">';
 print '<input type="submit" name="export_pdf" class="button" value="'.$langs->trans("ExportPdf").'">';
 print '<input type="submit" name="export_xlsx" class="button" value="'.$langs->trans("ExportXlsx").'">';
+if ($user->hasRight('extraitcompte', 'send')) {
+    print '<input type="submit" name="send_email" class="button" value="'.$langs->trans("SendByEmail").'">';
+}
 print '<button type="button" class="button" onclick="copyTableToClipboard()">'.$langs->trans("Copy").'</button>';
 print '</td>';
 print '</tr>';

@@ -33,6 +33,11 @@ ExportPdf = Export PDF
 ExportXlsx = Export XLSX
 StatementUnderReserve = Relevé établi sous toutes réserves, sauf erreurs ou omissions
 
+# Send by email (FR-13)
+SendByEmail = Envoyer par courriel
+StatementAttachedToThirdparty = Extrait de compte %s joint au tiers
+ErrorStatementAttachFailed = Échec de la pièce jointe de l'extrait au tiers
+
 # Table columns and rows
 ColDate = Date
 ColReference = Référence

@@ -89,6 +89,20 @@ class ExtraitCompteExport
 	}
 
 	/**
+	 * Base name of an export file, without extension.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code
+	 * @return string Sanitized base name
+	 */
+	private function exportBasename($data, $model)
+	{
+		global $langs;
+
+		return dol_sanitizeFileName(dol_sanitizeFileName($langs->transnoentities('ExtraitCompte')).'_'.dol_sanitizeFileName((string) $data['client']->name).'_'.$model.'_'.date('Y-m-d'));
+	}
+
+	/**
 	 * Export file name of a statement.
 	 *
 	 * @param ExtraitCompteData $data Prepared statement data
@@ -98,9 +112,7 @@ class ExtraitCompteExport
 	 */
 	private function exportFilename($data, $model, $extension)
 	{
-		global $langs;
-
-		return dol_sanitizeFileName(dol_sanitizeFileName($langs->transnoentities('ExtraitCompte')).'_'.dol_sanitizeFileName((string) $data['client']->name).'_'.$model.'_'.date('Y-m-d')).'.'.$extension;
+		return $this->exportBasename($data, $model).'.'.$extension;
 	}
 
 	/**
@@ -116,6 +128,27 @@ class ExtraitCompteExport
 	 * @return void
 	 */
 	public function streamPdf($data, $model)
+	{
+		$pdf = $this->buildPdf($data, $model);
+
+		$filename = $this->exportFilename($data, $model, 'pdf');
+
+		$pdf->Output($filename, 'D');
+	}
+
+	/**
+	 * Build the PDF of the statement, following the core document
+	 * templates: pdf_getInstance, page head with logo or emitter and
+	 * the client, table with the column header repeated on every page,
+	 * and the core footer (free text EXTRAITCOMPTE_FREE_TEXT). Every
+	 * page head carries the mention that the statement is issued under
+	 * all reserves. 'all' builds every model, one per page.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code ('all' = every model, one per page)
+	 * @return TCPDF The built document
+	 */
+	private function buildPdf($data, $model)
 	{
 		global $langs, $mysoc;
 
@@ -161,9 +194,75 @@ class ExtraitCompteExport
 			pdf_pagefoot($pdf, $langs, 'EXTRAITCOMPTE_FREE_TEXT', $mysoc, $this->marge_basse, $this->marge_gauche, $this->page_hauteur, null, 0, 0);
 		}
 
-		$filename = $this->exportFilename($data, $model, 'pdf');
+		return $pdf;
+	}
 
-		$pdf->Output($filename, 'D');
+	/**
+	 * Generate the PDF of the statement and attach it to the documents
+	 * of the thirdparty (FR-13): the file lands in the thirdparty
+	 * document directory and is indexed in the ECM (llx_ecm_files,
+	 * src_object_type 'societe'), so a copy stays on the card before
+	 * any email is sent. Its name starts with the day date and carries
+	 * the ECM id just before the extension, the rest is the export
+	 * base name: {Y-m-d}_{base}_{ecm_id}.pdf.
+	 *
+	 * The generation and the attachment are gated here as well (FR-7,
+	 * FR-13): the statement right (read) and the email right (send) are
+	 * required, so no caller can generate or attach the file without
+	 * them - and without the file, nothing can be sent.
+	 *
+	 * @param ExtraitCompteData $data Prepared statement data
+	 * @param string $model Statement code ('all' = every model, one per page)
+	 * @param Societe $thirdparty Thirdparty the file is attached to
+	 * @return array{fullpath:string,filename:string,ecm_id:int}|false Full path, file name and ECM id, false on failure
+	 */
+	public function attachStatementPdf($data, $model, $thirdparty)
+	{
+		global $conf, $user;
+
+		require_once DOL_DOCUMENT_ROOT.'/ecm/class/ecmfiles.class.php';
+
+		if (!$user->hasRight('extraitcompte', 'read') || !$user->hasRight('extraitcompte', 'send')) {
+			accessforbidden();
+		}
+
+		$entity = !empty($thirdparty->entity) ? (int) $thirdparty->entity : (int) $conf->entity;
+		$dir = $conf->societe->multidir_output[$entity].'/'.((int) $thirdparty->id);
+		if (!is_dir($dir) && dol_mkdir($dir) < 0) {
+			setEventMessages('ErrorFailedToCreateDir', array($dir), 'errors');
+			return false;
+		}
+
+		$pdf = $this->buildPdf($data, $model);
+
+		// The ECM id is part of the final name, so the file is written
+		// under its base name first, indexed to learn the id, then
+		// renamed with the id and the index row updated.
+		$basename = date('Y-m-d').'_'.$this->exportBasename($data, $model);
+		$provisional = $basename.'.pdf';
+		$pdf->Output($dir.'/'.$provisional, 'F');
+
+		$ecm_id = addFileIntoDatabaseIndex($dir, $provisional, '', 'generated', 0, $thirdparty);
+		if (!is_int($ecm_id) || $ecm_id <= 0) {
+			dol_delete_file($dir.'/'.$provisional);
+			setEventMessages('ErrorFailedToAddFileIntoDatabaseIndex', null, 'errors');
+			return false;
+		}
+
+		$filename = $basename.'_'.$ecm_id.'.pdf';
+		if (!rename($dir.'/'.$provisional, $dir.'/'.$filename)) {
+			dol_delete_file($dir.'/'.$provisional);
+			setEventMessages('ErrorFailedToRenameFile', null, 'errors');
+			return false;
+		}
+
+		$ecmfile = new EcmFiles($this->db);
+		if ($ecmfile->fetch($ecm_id) > 0) {
+			$ecmfile->filename = $filename;
+			$ecmfile->update($user);
+		}
+
+		return array('fullpath' => $dir.'/'.$filename, 'filename' => $filename, 'ecm_id' => $ecm_id);
 	}
 
 	/**

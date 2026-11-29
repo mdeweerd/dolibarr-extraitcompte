@@ -64,6 +64,15 @@ class modExtraitCompte extends DolibarrModules
         $this->rights[$r][4] = 'read';
         $r++;
 
+        // Sending the statement by email is a distinct permission
+        // (FR-13): the single-level 'send' right lives in
+        // $user->rights->extraitcompte->send:
+        // hasRight('extraitcompte', 'send').
+        $this->rights[$r][0] = $this->numero . sprintf("%02d", $r + 1);
+        $this->rights[$r][1] = 'Envoyer l\'extrait de compte par courriel';
+        $this->rights[$r][4] = 'send';
+        $r++;
+
         $this->tabs = array();
         $r = 0;
 

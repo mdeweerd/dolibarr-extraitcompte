@@ -33,6 +33,11 @@ ExportPdf = PDF export
 ExportXlsx = XLSX export
 StatementUnderReserve = Statement issued under all reserves, subject to errors and omissions
 
+# Send by email (FR-13)
+SendByEmail = Send by email
+StatementAttachedToThirdparty = Account extract %s attached to the third party
+ErrorStatementAttachFailed = Failed to attach the statement to the third party
+
 # Table columns and rows
 ColDate = Date
 ColReference = Reference

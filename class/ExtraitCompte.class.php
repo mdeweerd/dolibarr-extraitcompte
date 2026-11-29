@@ -118,7 +118,9 @@ class ExtraitCompte
 	}
 
 	/**
-	 * Prepare the account statement data of a client.
+	 * Prepare the account statement data of a client. Draft invoices
+	 * are excluded (FR-12): they appear in no model and never trigger
+	 * the backtrack rule.
 	 *
 	 * @param int $client_id Thirdparty id
 	 * @param string|null $start_date Start date filter (YYYY-MM-DD)
@@ -199,6 +201,11 @@ class ExtraitCompte
 			$invoiceObj = new Facture($this->db);
 			if ($invoiceObj->fetch($invoice['id']) < 0) {
 				setEventMessages($invoiceObj->error, $invoiceObj->errors, 'errors');
+				continue;
+			}
+
+			// Draft documents have no place in a statement (FR-12)
+			if ((int) $invoiceObj->status === Facture::STATUS_DRAFT) {
 				continue;
 			}
 
@@ -771,10 +778,11 @@ class ExtraitCompte
 
 			// In Dolibarr, status values:
 			// 0 = Draft, 1 = Validated, 2 = Paid (closed), 3 = Cancelled
-			// We want invoices that are not cancelled (status != 3) and not fully paid
+			// We want invoices that are neither draft (FR-12) nor
+			// cancelled and not fully paid
 			$status = $invoiceObj->status;
 
-			if ($status != 3 && $remaining > 0) {
+			if ($status != Facture::STATUS_DRAFT && $status != Facture::STATUS_ABANDONED && $remaining > 0) {
 				if ($earliest_date === null || $invoiceObj->date < $earliest_date) {
 					$earliest_date = $invoiceObj->date;
 				}

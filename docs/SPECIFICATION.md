@@ -66,10 +66,13 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   table.
 - FR-6 Admin page (admin/extraitcompte.php) with the module status;
   about tab (admin/about.php).
-- FR-7 Permission: "Lire les extraits de compte", the single-level
+- FR-7 Permissions: "Lire les extraits de compte", the single-level
   module right read ($user->rights->extraitcompte->read,
-  hasRight('extraitcompte', 'read')); the page and the exports are
-  gated by this right.
+  hasRight('extraitcompte', 'read')) gates the page and the exports;
+  "Envoyer l'extrait de compte par courriel", the single-level module
+  right send ($user->rights->extraitcompte->send,
+  hasRight('extraitcompte', 'send')), gates the send-by-email action
+  and its button: the action requires both rights plus the CSRF token.
 - FR-8 Statement models: classic (invoice detail, the 1.0 layout),
   balanceforward (opening balance, movements with a running balance,
   closing balance), openitem (unpaid invoices with due date and days
@@ -102,6 +105,30 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   the title of the page, in the head of every PDF page and under the
   title of every XLSX sheet. Invoice totals and payments are recorded
   in the main currency of the instance.
+- FR-12 Draft documents excluded: an invoice in draft status appears
+  in no statement model (page, PDF, XLSX) and never triggers the
+  backtrack rule of FR-4 (class/ExtraitCompte.class.php,
+  prepareExtraitCompte and findEarliestUnpaidInvoiceDate skip
+  Facture::STATUS_DRAFT).
+- FR-13 Send by email: a button on the page, shown and accepted only
+  with the read and send rights (FR-7), action send_email with the CSRF
+  token checked like the exports, generates the PDF of the selected model.
+  The rights are enforced at every layer, not only on the button: the
+  send_email action checks them before anything, and attachStatementPdf
+  (class/ExtraitCompteExport.class.php) checks them again itself, so
+  the PDF generation and the ECM attachment cannot happen without
+  them - and without the attached file, no email carrying the
+  statement can be built or sent.
+  and attaches it to the thirdparty before any mail is built, so a
+  copy stays on the card: the file lands in the thirdparty document
+  directory and is indexed in the ECM (llx_ecm_files with
+  src_object_type 'societe'). Its name starts with the day date and
+  carries the ECM id just before the extension, the rest is the
+  export base name unchanged: {Y-m-d}_{base}_{ecm_id}.pdf. The page
+  then opens the mail form of the thirdparty card
+  (societe/card.php?action=presend, without mode=init so the attached
+  files are kept) with the generated file already attached under the
+  'thi{id}' track id.
 
 ## Non-functional requirements
 
