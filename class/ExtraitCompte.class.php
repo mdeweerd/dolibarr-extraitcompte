@@ -275,6 +275,19 @@ class ExtraitCompte
 					$actual_end = $invoice_date_str;
 				}
 			} else {
+				// An abandoned invoice is not due anymore: the backtrack
+				// rule (findEarliestUnpaidInvoiceDate) skips it when it
+				// decides the start date of the other models, so the
+				// running balance skips it too. Its remaining at the
+				// start date feeds no opening balance, and the payments
+				// it may still receive in the period are no movements:
+				// the debt they reduce was never counted. Counting them
+				// left the closing balance higher than the total due of
+				// the classic, openitem and aging models by the
+				// abandoned part.
+				if ($invoiceObj->status == Facture::STATUS_ABANDONED) {
+					continue;
+				}
 				// Before the start date: the part still unpaid at the start
 				// date feeds the opening balance of the balanceforward
 				// model, and the payments these older invoices receive in
