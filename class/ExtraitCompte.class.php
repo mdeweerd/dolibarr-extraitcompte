@@ -808,9 +808,27 @@ class ExtraitCompte
 				continue;
 			}
 
-			// Check if invoice is unpaid and not abandoned
-			$paid = $invoiceObj->getSommePaiement();
-			$remaining = $invoiceObj->total_ttc - $paid;
+			// Check if invoice is unpaid and not abandoned, with the
+			// same paid amount as the statement lines compute it:
+			// getSommePaiement alone counts only the payment table and
+			// misses the credit notes and discounts consumed on the
+			// invoice (getListOfPayments lists them), so an old invoice
+			// settled by an avoir would still look unpaid here and
+			// wrongly backtrack the start date.
+			$paid = 0.0;
+			$payments = $invoiceObj->getListOfPayments();
+			if (is_array($payments)) {
+				foreach ($payments as $payment) {
+					$paid += (float) $payment['amount'];
+				}
+			}
+			$creditnotes = $this->getCreditNotesFromInvoice((int) $invoiceObj->id);
+			if (is_array($creditnotes)) {
+				foreach ($creditnotes as $creditnote) {
+					$paid -= (float) $creditnote['amount_ttc'];
+				}
+			}
+			$remaining = (float) $invoiceObj->total_ttc - $paid;
 
 			// In Dolibarr, status values:
 			// 0 = Draft, 1 = Validated, 2 = Paid (closed), 3 = Cancelled
