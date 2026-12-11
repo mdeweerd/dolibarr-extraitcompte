@@ -133,8 +133,14 @@ class SharedPaymentSingleLineTest extends TestCase
 
 		// Facture::liste_array() reads the rights of the global user
 		// of the process: run as the CI user the fixture loaded.
-		global $user;
+		global $user, $langs;
 		$user = self::$ciuser;
+
+		// The web page loads the module lang domain (the movement
+		// labels are translated there); the phpunit process does not,
+		// and a missing key renders as the bare key, without its %s
+		// parameter: load it so the labels carry the payment ref.
+		$langs->load('extraitcompte@extraitcompte');
 
 		dol_include_once('extraitcompte/class/ExtraitCompte.class.php');
 		self::assertTrue(class_exists('ExtraitCompte'), 'ExtraitCompte cannot be loaded from the deployed module');
