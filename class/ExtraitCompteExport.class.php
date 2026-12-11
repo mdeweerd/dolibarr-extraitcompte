@@ -21,8 +21,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *
  * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
  * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
- * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
- * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
+ * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
  */
 class ExtraitCompteExport
 {
@@ -470,7 +470,10 @@ class ExtraitCompteExport
 				$pdf->SetFont('', 'B', $font_size);
 				$pdf->SetFillColor(230, 230, 230);
 			} else {
-				$pdf->SetFont('', '', $font_size);
+				// Row style of the matrix (italic opening line), as a
+				// TCPDF font code
+				$style = isset($matrix['row_styles'][$index]) ? (string) $matrix['row_styles'][$index] : '';
+				$pdf->SetFont('', $style, $font_size);
 			}
 			$pdf->SetDrawColor(190, 190, 190);
 			foreach ($row as $i => $cell) {
@@ -539,11 +542,21 @@ class ExtraitCompteExport
 			$sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont()->setBold(true);
 
 			$row_num++;
-			foreach ($matrix['rows'] as $row) {
+			foreach ($matrix['rows'] as $row_index => $row) {
 				$col = 0;
 				foreach ($row as $cell) {
 					$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $cell);
 					$col++;
+				}
+				// Row style of the matrix (italic opening line), as a
+				// TCPDF font code
+				if (isset($matrix['row_styles'][$row_index])) {
+					$font = $sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont();
+					if ($matrix['row_styles'][$row_index] === 'I') {
+						$font->setItalic(true);
+					} elseif ($matrix['row_styles'][$row_index] === 'B') {
+						$font->setBold(true);
+					}
 				}
 				$row_num++;
 			}

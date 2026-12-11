@@ -185,6 +185,10 @@ class SharedPaymentSingleLineTest extends TestCase
 		// Opening 0, +100 (invoice A), +200 (invoice B), -200 (the
 		// shared payment as one line): the closing balance equals the
 		// 100 still due, the same total as the classic model.
+		// A zero opening balance fills neither the debit nor the
+		// credit of the first line.
+		self::assertSame('', (string) $matrix['rows'][0][2], 'a zero opening balance fills no debit on the first line');
+		self::assertSame('', (string) $matrix['rows'][0][3], 'a zero opening balance fills no credit on the first line');
 		$expected_balances = array(0.0, 100.0, 300.0, 100.0);
 		foreach ($matrix['rows'] as $index => $row) {
 			self::assertSame(

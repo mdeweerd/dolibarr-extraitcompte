@@ -15,8 +15,8 @@
  * @phan-type ExtraitCompteLine = array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}
  * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
  * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
- * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
- * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,total:array<int,string>}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
+ * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
  */
 class ExtraitCompte
 {
@@ -416,6 +416,7 @@ class ExtraitCompte
 		$aligns = array();
 		$weights = array();
 		$rows = array();
+		$row_styles = array();
 		$total = array();
 
 		switch ($model) {
@@ -425,13 +426,25 @@ class ExtraitCompte
 				$weights = array(22, 74, 26, 26, 26);
 				$rows = array();
 
-				// Opening balance at the start date
+				// Opening balance at the start date, carried in the
+				// debit or credit column as the case may be, so that
+				// debit - credit = balance holds on this first line
+				// too. The line is italic to tell it apart from the
+				// movements of the period.
 				$balance = $data['opening_balance'];
+				$opening_debit = 0.0;
+				$opening_credit = 0.0;
+				if ($balance > 0.001) {
+					$opening_debit = $balance;
+				} elseif ($balance < -0.001) {
+					$opening_credit = -$balance;
+				}
+				$row_styles = array(0 => 'I');
 				$rows[] = array(
 					dol_print_date($data['start'], 'day'),
 					$langs->transnoentities('OpeningBalance', dol_print_date($data['start'], 'day')),
-					'',
-					'',
+					$opening_debit > 0.0 ? $this->priceTot($opening_debit) : '',
+					$opening_credit > 0.0 ? $this->priceTot($opening_credit) : '',
 					$this->priceTot($balance)
 				);
 
@@ -508,8 +521,10 @@ class ExtraitCompte
 				}
 				ksort($sorted);
 
-				$debit = 0.0;
-				$credit = 0.0;
+				// The totals carry the opening balance too, so the
+				// total row satisfies debit - credit = closing balance
+				$debit = $opening_debit;
+				$credit = $opening_credit;
 				foreach ($sorted as $same_day) {
 					foreach ($same_day as $event) {
 						$balance += $event['amount'];
@@ -642,6 +657,7 @@ class ExtraitCompte
 			'aligns' => $aligns,
 			'weights' => $weights,
 			'rows' => $rows,
+			'row_styles' => $row_styles,
 			'total' => $total
 		);
 	}
@@ -727,8 +743,18 @@ class ExtraitCompte
 		}
 		print '</tr>';
 
-		foreach ($matrix['rows'] as $row) {
-			print '<tr class="oddeven">';
+		foreach ($matrix['rows'] as $row_index => $row) {
+			// Row style (italic opening line): inline, so it needs no
+			// module stylesheet; the font code is the TCPDF one.
+			$style = '';
+			if (isset($matrix['row_styles'][$row_index])) {
+				if ($matrix['row_styles'][$row_index] === 'I') {
+					$style = 'font-style:italic;';
+				} elseif ($matrix['row_styles'][$row_index] === 'B') {
+					$style = 'font-weight:bold;';
+				}
+			}
+			print '<tr class="oddeven"'.($style !== '' ? ' style="'.$style.'"' : '').'>';
 			for ($i = 0; $i < $col_count; $i++) {
 				print '<td'.($matrix['aligns'][$i] == 'R' ? ' class="right"' : '').'>'.dol_escape_htmltag($row[$i]).'</td>';
 			}

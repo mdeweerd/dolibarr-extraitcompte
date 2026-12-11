@@ -194,7 +194,7 @@ class AbandonedOpeningBalanceTest extends TestCase
 				'the running balance of matrix row '.(int) $index.' is wrong'
 			);
 		}
-		self::assertSame(self::amountCell(1000.0), (string) $matrix['total'][2], 'the debit total of the period is wrong');
+		self::assertSame(self::amountCell(1500.0), (string) $matrix['total'][2], 'the debit total must carry the opening balance (500) plus the movements of the period (1000)');
 		self::assertSame(self::amountCell(400.0), (string) $matrix['total'][3], 'the credit total of the period is wrong');
 		self::assertSame(self::amountCell(1100.0), (string) $matrix['total'][4], 'the closing balance of the period is wrong');
 	}

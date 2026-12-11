@@ -218,7 +218,13 @@ class BalanceForwardAmountsTest extends TestCase
 				'the running balance of matrix row '.(int) $index.' is wrong'
 			);
 		}
-		self::assertSame(self::amountCell(500.0), (string) $matrix['total'][2], 'the debit total of the period is wrong');
+		// The opening balance (1000) sits in the debit column of the
+		// first line, so debit - credit = balance holds on every row;
+		// the first line is marked italic to tell it from the movements.
+		self::assertSame(self::amountCell(1000.0), (string) $matrix['rows'][0][2], 'the opening balance must sit in the debit column of the first line');
+		self::assertSame('', (string) $matrix['rows'][0][3], 'the credit column of the first line stays empty when the opening balance is a debit');
+		self::assertSame('I', (string) ($matrix['row_styles'][0] ?? ''), 'the opening line must be marked italic');
+		self::assertSame(self::amountCell(1500.0), (string) $matrix['total'][2], 'the debit total must carry the opening balance (1000) plus the movements of the period (500)');
 		self::assertSame(self::amountCell(700.0), (string) $matrix['total'][3], 'the credit total of the period is wrong');
 		self::assertSame(self::amountCell(800.0), (string) $matrix['total'][4], 'the closing balance of the period is wrong');
 	}
