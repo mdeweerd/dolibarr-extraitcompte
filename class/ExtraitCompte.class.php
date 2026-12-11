@@ -449,6 +449,14 @@ class ExtraitCompte
 					$refs[$line['ref']] = true;
 				}
 				$events = array();
+				// One movement line per payment: getListOfPayments() lists
+				// a payment once per invoice it settles (one
+				// paiement_facture row per allocation), so a payment
+				// split over several invoices would otherwise appear as
+				// several lines. The single line carries the sum of the
+				// allocations of the payment, keeping the running
+				// balance exact.
+				$payments_by_ref = array();
 				foreach ($data['lines'] as $line) {
 					$events[] = array(
 						'ts' => $line['date'],
@@ -462,12 +470,16 @@ class ExtraitCompte
 							// credit note row already carries its amount.
 							continue;
 						}
-						$events[] = array(
-							'ts' => (int) strtotime((string) $payment['date']),
-							'date' => dol_print_date((string) $payment['date'], 'day'),
-							'label' => $langs->transnoentities('PaymentMovement', $payment['ref']),
-							'amount' => -(float) $payment['amount']
-						);
+						$ref = (string) $payment['ref'];
+						if (!isset($payments_by_ref[$ref])) {
+							$payments_by_ref[$ref] = array(
+								'ts' => (int) strtotime((string) $payment['date']),
+								'date' => dol_print_date((string) $payment['date'], 'day'),
+								'label' => $langs->transnoentities('PaymentMovement', $ref),
+								'amount' => 0.0
+							);
+						}
+						$payments_by_ref[$ref]['amount'] -= (float) $payment['amount'];
 					}
 				}
 				foreach ($data['opening_events'] as $event) {
@@ -476,7 +488,17 @@ class ExtraitCompte
 						// with a credit note of the period.
 						continue;
 					}
-					$events[] = $event;
+					$ref = (string) $event['ref'];
+					if (!isset($payments_by_ref[$ref])) {
+						$payments_by_ref[$ref] = $event;
+					} else {
+						// The same payment also settles an invoice of the
+						// period: one line for the payment, both parts.
+						$payments_by_ref[$ref]['amount'] += (float) $event['amount'];
+					}
+				}
+				foreach ($payments_by_ref as $payment_event) {
+					$events[] = $payment_event;
 				}
 
 				// Chronological: same-day events keep their insertion order
