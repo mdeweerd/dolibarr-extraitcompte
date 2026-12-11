@@ -641,7 +641,10 @@ class ExtraitCompte
 				// classic: per-invoice detail, the historical view
 				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColAmountHT'), $langs->transnoentities('ColAmountTVA'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColStatus'), $langs->transnoentities('ColPayments'));
 				$aligns = array('L', 'L', 'R', 'R', 'R', 'R', 'R', 'L', 'L');
-				$weights = array(15, 17, 17, 19, 18, 19, 19, 12, 54);
+				// Date +15% and Reference +10% of relative width (the
+				// weights drive the PDF column widths): the date and the
+				// reference need one character more in the PDF.
+				$weights = array(17, 19, 17, 19, 18, 19, 19, 12, 54);
 				$rows = array();
 				foreach (array_reverse($data['lines']) as $line) {
 					$payment_cells = array();
