@@ -178,7 +178,7 @@ class ExtraitCompteExport
 		$pdf->SetAuthor($langs->transnoentities((string) $mysoc->name));
 
 		// Mention repeated on every continuation page of a model table
-		$continuation = $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day'))
+		$continuation = $langs->transnoentities('ReportPeriodInfo', $statement->printDay($data['start']), $statement->printDay($data['end']))
 			.' - '.$langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day'));
 
 		foreach ($this->exportModels($model) as $one_model) {
@@ -221,6 +221,11 @@ class ExtraitCompteExport
 		global $conf, $user;
 
 		require_once DOL_DOCUMENT_ROOT.'/ecm/class/ecmfiles.class.php';
+		// addFileIntoDatabaseIndex() lives in files.lib.php, which the
+		// page context does not always load: without it the attach
+		// fails with a fatal "undefined function" (seen as a 400 from
+		// the web server on the send-by-email action).
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/files.lib.php';
 
 		if (!$user->hasRight('extraitcompte', 'read') || !$user->hasRight('extraitcompte', 'send')) {
 			accessforbidden();
@@ -316,7 +321,7 @@ class ExtraitCompteExport
 		$pdf->MultiCell(100, 4, $langs->transnoentities('ThirdParty').' : '.(string) $data['client']->name, '', 'R');
 		$posy += 5;
 		$pdf->SetXY($posx, $posy);
-		$pdf->MultiCell(100, 4, $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')), '', 'R');
+		$pdf->MultiCell(100, 4, $langs->transnoentities('ReportPeriodInfo', $statement->printDay($data['start']), $statement->printDay($data['end'])), '', 'R');
 		$posy += 5;
 		$pdf->SetXY($posx, $posy);
 		$pdf->MultiCell(100, 4, $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')), '', 'R');
@@ -527,7 +532,7 @@ class ExtraitCompteExport
 			$sheet->getStyle('A1')->getFont()->setSize(12);
 			$sheet->setCellValue('A2', $langs->transnoentities('StatementUnderReserve'));
 			$sheet->getStyle('A2')->getFont()->setItalic(true);
-			$sheet->setCellValue('A3', $langs->transnoentities('ReportPeriodInfo', dol_print_date($data['start'], 'day'), dol_print_date($data['end'], 'day')));
+			$sheet->setCellValue('A3', $langs->transnoentities('ReportPeriodInfo', $statement->printDay($data['start']), $statement->printDay($data['end'])));
 			$sheet->setCellValue('A4', $langs->transnoentities('ExtractionDate', dol_print_date(dol_now(), 'day')));
 			$sheet->setCellValue('A5', $statement->getCurrencyLine());
 

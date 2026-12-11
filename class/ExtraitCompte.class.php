@@ -76,7 +76,7 @@ class ExtraitCompte
 	{
 		global $langs;
 
-		return $langs->transnoentities("AccountExtractTitle", (string) $data['client']->name, dol_print_date($data['actual_start'], 'day'), dol_print_date($data['actual_end'], 'day'));
+		return $langs->transnoentities("AccountExtractTitle", (string) $data['client']->name, $this->printDay($data['actual_start']), $this->printDay($data['actual_end']));
 	}
 
 	/**
@@ -115,6 +115,21 @@ class ExtraitCompte
 	private function priceTot($amount)
 	{
 		return price((float) price2num((float) $amount, 'MT'));
+	}
+
+	/**
+	 * Format a date at the day format. The statement data carries
+	 * dates as 'YYYY-MM-DD' strings (the payment dates read from the
+	 * database carry 'YYYY-MM-DD HH:MM:SS'); dol_print_date expects a
+	 * timestamp and logs a "bad value" warning on a string, so the
+	 * value is converted first. Timestamps pass through unchanged.
+	 *
+	 * @param string|int $date Date value (timestamp or date string)
+	 * @return string Formatted date
+	 */
+	public function printDay($date)
+	{
+		return dol_print_date(is_numeric($date) ? (int) $date : (int) strtotime((string) $date), 'day');
 	}
 
 	/**
@@ -325,7 +340,7 @@ class ExtraitCompte
 					if ((string) $payment['date'] >= $start_date) {
 						$opening_events[] = array(
 							'ts' => (int) strtotime((string) $payment['date']),
-							'date' => dol_print_date((string) $payment['date'], 'day'),
+							'date' => $this->printDay($payment['date']),
 							'label' => $langs->transnoentities('PaymentMovement', (string) $payment['ref']),
 							'amount' => -(float) $payment['amount'],
 							'ref' => (string) $payment['ref']
@@ -441,8 +456,8 @@ class ExtraitCompte
 				}
 				$row_styles = array(0 => 'I');
 				$rows[] = array(
-					dol_print_date($data['start'], 'day'),
-					$langs->transnoentities('OpeningBalance', dol_print_date($data['start'], 'day')),
+					$this->printDay($data['start']),
+					$langs->transnoentities('OpeningBalance', $this->printDay($data['start'])),
 					$opening_debit > 0.0 ? $this->priceTot($opening_debit) : '',
 					$opening_credit > 0.0 ? $this->priceTot($opening_credit) : '',
 					$this->priceTot($balance)
@@ -487,7 +502,7 @@ class ExtraitCompte
 						if (!isset($payments_by_ref[$ref])) {
 							$payments_by_ref[$ref] = array(
 								'ts' => (int) strtotime((string) $payment['date']),
-								'date' => dol_print_date((string) $payment['date'], 'day'),
+								'date' => $this->printDay($payment['date']),
 								'label' => $langs->transnoentities('PaymentMovement', $ref),
 								'amount' => 0.0
 							);
@@ -631,10 +646,10 @@ class ExtraitCompte
 				foreach (array_reverse($data['lines']) as $line) {
 					$payment_cells = array();
 					foreach ($line['payments'] as $payment) {
-						$payment_cells[] = $payment['ref'].' - '.dol_print_date($payment['date'], 'day').' - '.$this->priceTot($payment['amount']);
+						$payment_cells[] = $payment['ref'].' - '.$this->printDay($payment['date']).' - '.$this->priceTot($payment['amount']);
 					}
 					foreach ($line['credits'] as $credit) {
-						$payment_cells[] = $credit['ref'].' - '.dol_print_date(substr($credit['date'], 0, 10), 'day').' - '.$this->priceTot(-$credit['amount']);
+						$payment_cells[] = $credit['ref'].' - '.$this->printDay($credit['date']).' - '.$this->priceTot(-$credit['amount']);
 					}
 					$rows[] = array(
 						dol_print_date($line['date'], 'day'),
@@ -692,10 +707,10 @@ class ExtraitCompte
 			// Payments and credit notes under the invoice
 			$infoPaiement = '';
 			foreach ($line['payments'] as $payment) {
-				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".dol_print_date($payment['date'], 'day') . '</b> - '.$this->priceTot($payment['amount']).'</div>';
+				$infoPaiement .= '<div>'. $payment['ref'] ." - <b>".$this->printDay($payment['date']) . '</b> - '.$this->priceTot($payment['amount']).'</div>';
 			}
 			foreach ($line['credits'] as $credit) {
-				$infoPaiement .= '<div>'. $credit['ref'] ." - <b>".dol_print_date(substr($credit['date'], 0, 10), 'day') . '</b> - '.$this->priceTot(-$credit['amount']).'</div>';
+				$infoPaiement .= '<div>'. $credit['ref'] ." - <b>".$this->printDay($credit['date']) . '</b> - '.$this->priceTot(-$credit['amount']).'</div>';
 			}
 
 			print '<tr>';
