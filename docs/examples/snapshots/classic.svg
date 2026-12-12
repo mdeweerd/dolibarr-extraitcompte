@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="Helvetica, Arial, sans-serif">
+<title>Extrait Compte - Classique</title>
+<text x="10.00" y="13.00" font-size="3.18" fill="#00003c" text-anchor="start">Société Émettrice SAS</text>
+<text x="200.00" y="14.00" font-size="4.59" fill="#00003c" font-weight="bold" text-anchor="end">Extrait Compte - Classique</text>
+<text x="200.00" y="19.50" font-size="3.53" fill="#00003c" text-anchor="end">Tiers : Client Exemple SARL</text>
+<text x="200.00" y="24.50" font-size="3.53" fill="#00003c" text-anchor="end">Période du rapport : du 01/07/2026 au 12/12/2026</text>
+<text x="200.00" y="29.50" font-size="3.53" fill="#00003c" text-anchor="end">Édité le 12/12/2026</text>
+<text x="200.00" y="34.50" font-size="3.53" fill="#00003c" text-anchor="end">Montants en Euros (EUR)</text>
+<text x="10.00" y="41.50" font-size="2.82" fill="#000000" text-anchor="start">Société Émettrice SAS</text>
+<text x="10.00" y="44.50" font-size="2.82" fill="#000000" text-anchor="start">12 rue de l'Industrie</text>
+<text x="10.00" y="47.50" font-size="2.82" fill="#000000" text-anchor="start">75011 Paris</text>
+<text x="200.00" y="41.50" font-size="2.82" fill="#000000" text-anchor="end">Client Exemple SARL</text>
+<text x="200.00" y="44.50" font-size="2.82" fill="#000000" text-anchor="end">25 avenue des Exemples</text>
+<text x="200.00" y="47.50" font-size="2.82" fill="#000000" text-anchor="end">92230 Gennevilliers</text>
+<text x="10.00" y="56.00" font-size="3.18" fill="#00003c" font-weight="bold" text-anchor="start">Relevé établi sous toutes réserves, sauf erreurs ou omissions</text>
+<rect x="10.00" y="60.00" width="16.65" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="18.32" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Date</text>
+<rect x="26.65" y="60.00" width="18.61" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="35.95" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Référence</text>
+<rect x="45.26" y="60.00" width="16.65" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="53.58" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Montant HT</text>
+<rect x="61.91" y="60.00" width="18.61" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="71.22" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Montant TVA</text>
+<rect x="80.52" y="60.00" width="17.63" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="89.33" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Montant TTC</text>
+<rect x="98.15" y="60.00" width="18.61" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="107.45" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Montant payé</text>
+<rect x="116.76" y="60.00" width="18.61" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="126.06" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Reste à payer</text>
+<rect x="135.37" y="60.00" width="11.75" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="141.25" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Statut</text>
+<rect x="147.12" y="60.00" width="52.88" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="173.56" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Paiements</text>
+<rect x="10.00" y="65.00" width="16.65" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">18/11/2026</text>
+<rect x="26.65" y="65.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="27.65" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0121</text>
+<rect x="45.26" y="65.00" width="16.65" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="60.91" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">3 000,00</text>
+<rect x="61.91" y="65.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="79.52" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">600,00</text>
+<rect x="80.52" y="65.00" width="17.63" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="97.15" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">3 600,00</text>
+<rect x="98.15" y="65.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="115.76" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">0,00</text>
+<rect x="116.76" y="65.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="134.37" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">3 600,00</text>
+<rect x="135.37" y="65.00" width="11.75" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="136.37" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">Validée</text>
+<text x="136.37" y="71.07" font-size="2.47" fill="#000000" text-anchor="start">(à</text>
+<text x="136.37" y="74.07" font-size="2.47" fill="#000000" text-anchor="start">payer)</text>
+<rect x="147.12" y="65.00" width="52.88" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="148.12" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">Aucun paiement</text>
+<rect x="10.00" y="75.00" width="16.65" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="78.07" font-size="2.47" fill="#000000" text-anchor="start">20/09/2026</text>
+<rect x="26.65" y="75.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="27.65" y="78.07" font-size="2.47" fill="#000000" text-anchor="start">AV-2026-0008</text>
+<rect x="45.26" y="75.00" width="16.65" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="60.91" y="78.07" font-size="2.47" fill="#000000" text-anchor="end">-500,00</text>
+<rect x="61.91" y="75.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="79.52" y="78.07" font-size="2.47" fill="#000000" text-anchor="end">-100,00</text>
+<rect x="80.52" y="75.00" width="17.63" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="97.15" y="78.07" font-size="2.47" fill="#000000" text-anchor="end">-600,00</text>
+<rect x="98.15" y="75.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="115.76" y="78.07" font-size="2.47" fill="#000000" text-anchor="end">-600,00</text>
+<rect x="116.76" y="75.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="134.37" y="78.07" font-size="2.47" fill="#000000" text-anchor="end">0,00</text>
+<rect x="135.37" y="75.00" width="11.75" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="136.37" y="78.07" font-size="2.47" fill="#000000" text-anchor="start">Payée</text>
+<rect x="147.12" y="75.00" width="52.88" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="148.12" y="78.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0113 - 22/09/2026 - -600,00</text>
+<rect x="10.00" y="79.00" width="16.65" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="82.07" font-size="2.47" fill="#000000" text-anchor="start">02/09/2026</text>
+<rect x="26.65" y="79.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="27.65" y="82.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0113</text>
+<rect x="45.26" y="79.00" width="16.65" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="60.91" y="82.07" font-size="2.47" fill="#000000" text-anchor="end">2 080,00</text>
+<rect x="61.91" y="79.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="79.52" y="82.07" font-size="2.47" fill="#000000" text-anchor="end">416,00</text>
+<rect x="80.52" y="79.00" width="17.63" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="97.15" y="82.07" font-size="2.47" fill="#000000" text-anchor="end">2 496,00</text>
+<rect x="98.15" y="79.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="115.76" y="82.07" font-size="2.47" fill="#000000" text-anchor="end">1 596,00</text>
+<rect x="116.76" y="79.00" width="18.61" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="134.37" y="82.07" font-size="2.47" fill="#000000" text-anchor="end">900,00</text>
+<rect x="135.37" y="79.00" width="11.75" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="136.37" y="82.07" font-size="2.47" fill="#000000" text-anchor="start">Validée</text>
+<text x="136.37" y="85.07" font-size="2.47" fill="#000000" text-anchor="start">(à</text>
+<text x="136.37" y="88.07" font-size="2.47" fill="#000000" text-anchor="start">payer)</text>
+<rect x="147.12" y="79.00" width="52.88" height="10.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="148.12" y="82.07" font-size="2.47" fill="#000000" text-anchor="start">PAY-2026-0077 - 15/10/2026 - 996,00</text>
+<text x="148.12" y="85.07" font-size="2.47" fill="#000000" text-anchor="start">AV-2026-0008 - 22/09/2026 - 600,00</text>
+<rect x="10.00" y="89.00" width="16.65" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="92.07" font-size="2.47" fill="#000000" text-anchor="start">15/07/2026</text>
+<rect x="26.65" y="89.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="27.65" y="92.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0102</text>
+<rect x="45.26" y="89.00" width="16.65" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="60.91" y="92.07" font-size="2.47" fill="#000000" text-anchor="end">1 000,00</text>
+<rect x="61.91" y="89.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="79.52" y="92.07" font-size="2.47" fill="#000000" text-anchor="end">200,00</text>
+<rect x="80.52" y="89.00" width="17.63" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="97.15" y="92.07" font-size="2.47" fill="#000000" text-anchor="end">1 200,00</text>
+<rect x="98.15" y="89.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="115.76" y="92.07" font-size="2.47" fill="#000000" text-anchor="end">1 200,00</text>
+<rect x="116.76" y="89.00" width="18.61" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="134.37" y="92.07" font-size="2.47" fill="#000000" text-anchor="end">0,00</text>
+<rect x="135.37" y="89.00" width="11.75" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="136.37" y="92.07" font-size="2.47" fill="#000000" text-anchor="start">Payée</text>
+<rect x="147.12" y="89.00" width="52.88" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="148.12" y="92.07" font-size="2.47" fill="#000000" text-anchor="start">PAY-2026-0051 - 20/08/2026 - 1 200,00</text>
+<rect x="10.00" y="93.00" width="16.65" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="start">Total</text>
+<rect x="26.65" y="93.00" width="18.61" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="45.26" y="93.00" width="16.65" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="60.91" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">5 580,00</text>
+<rect x="61.91" y="93.00" width="18.61" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="79.52" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">1 116,00</text>
+<rect x="80.52" y="93.00" width="17.63" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="97.15" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">6 696,00</text>
+<rect x="98.15" y="93.00" width="18.61" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="115.76" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">2 196,00</text>
+<rect x="116.76" y="93.00" width="18.61" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="134.37" y="96.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">4 500,00</text>
+<rect x="135.37" y="93.00" width="11.75" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="147.12" y="93.00" width="52.88" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="200.00" y="288.80" font-size="2.47" fill="#808080" text-anchor="end">Page 1/5</text>
+</svg>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="Helvetica, Arial, sans-serif">
+<title>Extrait Compte - Balance âgée</title>
+<text x="10.00" y="13.00" font-size="3.18" fill="#00003c" text-anchor="start">Société Émettrice SAS</text>
+<text x="200.00" y="14.00" font-size="4.59" fill="#00003c" font-weight="bold" text-anchor="end">Extrait Compte - Balance âgée</text>
+<text x="200.00" y="19.50" font-size="3.53" fill="#00003c" text-anchor="end">Tiers : Client Exemple SARL</text>
+<text x="200.00" y="24.50" font-size="3.53" fill="#00003c" text-anchor="end">Période du rapport : du 01/07/2026 au 12/12/2026</text>
+<text x="200.00" y="29.50" font-size="3.53" fill="#00003c" text-anchor="end">Édité le 12/12/2026</text>
+<text x="200.00" y="34.50" font-size="3.53" fill="#00003c" text-anchor="end">Montants en Euros (EUR)</text>
+<text x="10.00" y="41.50" font-size="2.82" fill="#000000" text-anchor="start">Société Émettrice SAS</text>
+<text x="10.00" y="44.50" font-size="2.82" fill="#000000" text-anchor="start">12 rue de l'Industrie</text>
+<text x="10.00" y="47.50" font-size="2.82" fill="#000000" text-anchor="start">75011 Paris</text>
+<text x="200.00" y="41.50" font-size="2.82" fill="#000000" text-anchor="end">Client Exemple SARL</text>
+<text x="200.00" y="44.50" font-size="2.82" fill="#000000" text-anchor="end">25 avenue des Exemples</text>
+<text x="200.00" y="47.50" font-size="2.82" fill="#000000" text-anchor="end">92230 Gennevilliers</text>
+<text x="10.00" y="56.00" font-size="3.18" fill="#00003c" font-weight="bold" text-anchor="start">Relevé établi sous toutes réserves, sauf erreurs ou omissions</text>
+<rect x="10.00" y="60.00" width="32.50" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="26.25" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Référence</text>
+<rect x="42.50" y="60.00" width="25.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="55.00" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Échéance</text>
+<rect x="67.50" y="60.00" width="25.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="80.00" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Non échu</text>
+<rect x="92.50" y="60.00" width="20.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="102.50" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">1-30 j</text>
+<rect x="112.50" y="60.00" width="20.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="122.50" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">31-60 j</text>
+<rect x="132.50" y="60.00" width="20.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="142.50" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">61-90 j</text>
+<rect x="152.50" y="60.00" width="20.00" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="162.50" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">90+ j</text>
+<rect x="172.50" y="60.00" width="27.50" height="5.00" fill="#dcdcdc" stroke="#969696" stroke-width="0.25"/>
+<text x="186.25" y="63.40" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="middle">Total dû</text>
+<rect x="10.00" y="65.00" width="32.50" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0113</text>
+<rect x="42.50" y="65.00" width="25.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="43.50" y="68.07" font-size="2.47" fill="#000000" text-anchor="start">02/10/2026</text>
+<rect x="67.50" y="65.00" width="25.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="92.50" y="65.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="112.50" y="65.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="132.50" y="65.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="151.50" y="68.07" font-size="2.47" fill="#000000" text-anchor="end">900,00</text>
+<rect x="152.50" y="65.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="172.50" y="65.00" width="27.50" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="10.00" y="69.00" width="32.50" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="72.07" font-size="2.47" fill="#000000" text-anchor="start">FA-2026-0121</text>
+<rect x="42.50" y="69.00" width="25.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="43.50" y="72.07" font-size="2.47" fill="#000000" text-anchor="start">18/12/2026</text>
+<rect x="67.50" y="69.00" width="25.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<text x="91.50" y="72.07" font-size="2.47" fill="#000000" text-anchor="end">3 600,00</text>
+<rect x="92.50" y="69.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="112.50" y="69.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="132.50" y="69.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="152.50" y="69.00" width="20.00" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="172.50" y="69.00" width="27.50" height="4.00" fill="none" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="10.00" y="73.00" width="32.50" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="11.00" y="76.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="start">Total</text>
+<rect x="42.50" y="73.00" width="25.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="67.50" y="73.00" width="25.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="91.50" y="76.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">3 600,00</text>
+<rect x="92.50" y="73.00" width="20.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="112.50" y="73.00" width="20.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="132.50" y="73.00" width="20.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="151.50" y="76.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">900,00</text>
+<rect x="152.50" y="73.00" width="20.00" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<rect x="172.50" y="73.00" width="27.50" height="4.00" fill="#e6e6e6" stroke="#bebebe" stroke-width="0.25"/>
+<text x="199.00" y="76.07" font-size="2.47" fill="#000000" font-weight="bold" text-anchor="end">4 500,00</text>
+<text x="200.00" y="288.80" font-size="2.47" fill="#808080" text-anchor="end">Page 4/5</text>
+</svg>

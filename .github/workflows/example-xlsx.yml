@@ -1,0 +1,42 @@
+# One-shot materialization of the example XLSX export: the API push route
+# used for this repository is text-only (binary content is re-encoded and
+# corrupted), so the example workbook travels base64-encoded and this
+# workflow decodes it, commits the binary next to the other examples and
+# removes its own scaffolding in the same commit.
+name: example-xlsx
+permissions:
+  contents: write
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/example-xlsx.yml
+      - docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx.b64
+  workflow_dispatch:
+
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Decode the example XLSX, commit it and remove the scaffolding
+        run: |
+          set -euo pipefail
+          b64file="docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx.b64"
+          xlsxfile="docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx"
+          if [ ! -f "$b64file" ]; then
+            echo "The scaffolding is already removed, nothing to do."
+            exit 0
+          fi
+          base64 -d "$b64file" > "$xlsxfile"
+          sha256sum "$xlsxfile"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$xlsxfile"
+          git rm -q "$b64file" .github/workflows/example-xlsx.yml
+          if git diff --cached --quiet; then
+            echo "Nothing to commit, the example XLSX is already materialized."
+          else
+            git commit -m "Add the example XLSX export of the account statement (fictitious data)"
+            git push
+          fi

@@ -1,0 +1,112 @@
+# ExtraitCompte
+
+[![lint](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/lint.yml/badge.svg)](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/lint.yml)
+[![analyse](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/analyse.yml/badge.svg)](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/analyse.yml)
+[![test](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/test.yml/badge.svg)](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/test.yml)
+
+ExtraitCompte adds an account statement tab ("Extrait Compte") to every
+third party card of [Dolibarr](https://www.dolibarr.org): the invoices and
+payments of a client from a start date, presented as one of five statement
+models, with copy/print support and PDF and XLSX exports. It is a standard
+Dolibarr module (no core file modification), deployed as
+`htdocs/custom/extraitcompte`.
+
+The module is aimed at French bookkeeping and legal use: amounts in the
+main currency of the instance, a "sous toutes réserves" mention on every
+page, an opening/running balance that agrees cent-exact with the total
+remaining due, and an "état de dettes" model in the format French courts
+ask a creditor to produce to prove a debt (requête en injonction de payer,
+déclaration de créance).
+
+## Statement models
+
+| Code | Label (fr) | Content |
+| --- | --- | --- |
+| `classic` | Classique | Per-invoice detail: HT/TVA/TTC, paid, remaining due, status, one payment per line, total row |
+| `balanceforward` | Solde progressif | Opening balance, one movement line per event, running balance, closing balance |
+| `openitem` | Postes ouverts | Unpaid invoices with due date and days late |
+| `aging` | Balance âgée | Remaining due bucketed by days past due: not due, 1-30, 31-60, 61-90, over 90 |
+| `debtstatement` | État de dettes | Every document of the period with date, reference, due date, TTC, paid, remaining due and the solde dû |
+| `all` | Tous les modèles | Every model one after the other (one page per model in the PDF, one sheet per model in the XLSX) |
+
+The start date defaults to the first day of the previous quarter. When an
+unpaid invoice predates the requested start date, the extract starts at
+that invoice date instead (backtrack rule); the running balance model
+keeps the requested start date and carries the older unpaid as its opening
+balance. Draft invoices appear in no model; abandoned invoices are not due
+anymore and feed neither the opening balance nor any movement.
+
+## Screenshots
+
+Vector snapshots of the five statement reports, taken from the example PDF
+below (fictitious data, French instance, EUR):
+
+#### Classique
+
+![Extrait Compte - Classique](docs/examples/snapshots/classic.svg)
+
+#### Solde progressif
+
+![Extrait Compte - Solde progressif](docs/examples/snapshots/balanceforward.svg)
+
+#### Postes ouverts
+
+![Extrait Compte - Postes ouverts](docs/examples/snapshots/openitem.svg)
+
+#### Balance âgée
+
+![Extrait Compte - Balance âgée](docs/examples/snapshots/aging.svg)
+
+#### État de dettes
+
+![Extrait Compte - État de dettes](docs/examples/snapshots/debtstatement.svg)
+
+## Example exports
+
+Both exports of the "all" model for a fictitious client ("Client Exemple
+SARL", period from 2026-07-01, extraction day 2026-12-12, fictitious
+figures following the module layouts):
+
+- [Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.pdf](docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.pdf) - one statement model per page
+- [Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx](docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx) - one sheet per model
+
+The exports the module streams are named
+`Extrait_Compte_<client>_<model>_<Y-m-d>.pdf` (and `.xlsx`). The PDF uses
+the core TCPDF instance and footer, the XLSX the core PhpSpreadsheet: no
+bundled library, the same structures as the Dolibarr document templates.
+
+## Requirements
+
+- Dolibarr 24.x (the CI analyses against 24.0 and runs the instance tests
+  against 24.0.4).
+- PHP 8.3 (the version every CI job runs).
+
+## Installation
+
+1. Copy the module to `htdocs/custom/extraitcompte` of your Dolibarr
+   instance (e.g. `git clone` into `custom/`).
+2. Home → Setup → Modules: enable "Extrait Compte" (module 104201). The
+   activation replays idempotently and rewrites its tab condition, so an
+   instance upgraded from an older version keeps its tab.
+3. Grant the rights: "Lire les extraits de compte" (read) gates the tab,
+   the page and the exports; "Envoyer l'extrait de compte par courriel"
+   (send) additionally gates the send-by-email action.
+4. Optional: Home → Setup → Modules → Extrait Compte → settings to choose
+   the default statement model (`EXTRAITCOMPTE_DEFAULT_MODEL`).
+
+## Usage
+
+1. Open a third party card and click the "Extrait Compte" tab.
+2. Pick the statement model, choose a start date (or all dates) and
+   refresh; copy the table or print it.
+3. Export the statement as PDF or XLSX, or send it by email: the PDF of
+   the selected model is attached to the third party documents (ECM) and
+   the third party mail form opens with the statement already attached.
+
+## Development
+
+- `docs/SPECIFICATION.md` is the single source of truth (numbered FR/NFR);
+  `PLAN.md` the phasing, `TODO.md` the steps in progress.
+- Working conventions: `.agents/skill/extraitcompte/SKILL.md`.
+- CI (lint, phpstan/phan from committed baselines, instance PHPUnit tests
+  and page smoke against a real Dolibarr 24.0.4): `.github/workflows/`.
