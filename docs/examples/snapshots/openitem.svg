@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="210" height="297" fill="#ffffff"/>
 <title>Extrait Compte - Postes ouverts</title>
 <text x="10.00" y="13.00" font-size="3.18" fill="#00003c" text-anchor="start">Société Émettrice SAS</text>
 <text x="200.00" y="14.00" font-size="4.59" fill="#00003c" font-weight="bold" text-anchor="end">Extrait Compte - Postes ouverts</text>

@@ -38,8 +38,8 @@ anymore and feed neither the opening balance nor any movement.
 
 ## Screenshots
 
-Vector snapshots of the five statement reports, taken from the example PDF
-below (fictitious data, French instance, EUR):
+Vector snapshots of the five statement models of the example exports below
+(fictitious data, French instance, EUR):
 
 #### Classique
 
@@ -64,16 +64,29 @@ below (fictitious data, French instance, EUR):
 ## Example exports
 
 Both exports of the "all" model for a fictitious client ("Client Exemple
-SARL", period from 2026-07-01, extraction day 2026-12-12, fictitious
-figures following the module layouts):
+SARL", statement from 2026-07-01, fictitious figures, 20% VAT):
 
-- [Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.pdf](docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.pdf) - one statement model per page
-- [Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx](docs/examples/Extrait_Compte_Client_Exemple_SARL_all_2026-12-12.xlsx) - one sheet per model
+- [Extrait_Compte_Client_Exemple_SARL_all.pdf](docs/examples/Extrait_Compte_Client_Exemple_SARL_all.pdf) - one statement model per page
+- [Extrait_Compte_Client_Exemple_SARL_all.xlsx](docs/examples/Extrait_Compte_Client_Exemple_SARL_all.xlsx) - one sheet per model
 
-The exports the module streams are named
-`Extrait_Compte_<client>_<model>_<Y-m-d>.pdf` (and `.xlsx`). The PDF uses
-the core TCPDF instance and footer, the XLSX the core PhpSpreadsheet: no
-bundled library, the same structures as the Dolibarr document templates.
+The examples are generated, not hand-made: the [example-exports
+workflow](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/example-exports.yml)
+runs the module code itself (the real TCPDF and PhpSpreadsheet exports)
+against a Dolibarr 24.0.4 instance, from the fictitious account that
+`.ci/scripts/generate-example-exports.php` seeds there: an old invoice
+still open at the start date and paid in the period (the opening balance
+of the running model), a fully paid invoice, an invoice settled by a
+payment and a consumed credit note, and an unpaid one past its due date.
+The workflow runs on manual dispatch from the Actions tab or when the
+generator script changes, and commits what it produced. The exports the
+module streams are named
+`Extrait_Compte_<client>_<model>_<Y-m-d>.pdf` (and `.xlsx`); the examples
+keep a fixed name without the extraction date, which is the day the
+workflow last ran.
+
+The PDF uses the core TCPDF instance and footer, the XLSX the core
+PhpSpreadsheet: no bundled library, the same structures as the Dolibarr
+document templates.
 
 ## Requirements
 
@@ -109,4 +122,5 @@ bundled library, the same structures as the Dolibarr document templates.
   `PLAN.md` the phasing, `TODO.md` the steps in progress.
 - Working conventions: `.agents/skill/extraitcompte/SKILL.md`.
 - CI (lint, phpstan/phan from committed baselines, instance PHPUnit tests
-  and page smoke against a real Dolibarr 24.0.4): `.github/workflows/`.
+  and page smoke against a real Dolibarr 24.0.4, regeneration of the
+  example exports): `.github/workflows/`.

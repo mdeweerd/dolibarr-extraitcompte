@@ -1,0 +1,186 @@
+# Regeneration of the example exports of docs/examples: not hand-made
+# files, but the output of the module code itself. The generator
+# script seeds the fictitious account of "Client Exemple SARL" on a
+# real Dolibarr (the same instance setup as test.yml), runs the
+# module's own PDF and XLSX exports on it, and the job commits what it
+# produced under the fixed example names of the README. The dated name
+# the module streams (Extrait_Compte_<client>_<model>_<Y-m-d>) is
+# replaced by that fixed name; the extraction date is the day the
+# workflow last ran.
+name: example-exports
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.ci/scripts/generate-example-exports.php'
+      - '.github/workflows/example-exports.yml'
+
+env:
+  DOLIBARR_ROOT: /home/runner/dolibarr
+  DOLIBARR_HTDOCS: /home/runner/dolibarr/htdocs
+  DOLIBARR_DOCUMENTS_ROOT: /home/runner/dolibarr/documents
+  DOLIBARR_TEST_REF: "24.0.4"
+  MODULE: extraitcompte
+  MODULE_CLASS: modExtraitCompte
+  RIGHTS_CLASS: extraitcompte
+
+  DB_HOST: 127.0.0.1
+  DB_PORT: "3306"
+  DB_NAME: dolibarr
+  DB_USER: root
+  DB_PASSWORD: dolibarr
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ${{ env.DB_PASSWORD }}
+          MARIADB_DATABASE: ${{ env.DB_NAME }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same instance as test.yml: the Dolibarr download IS the cache,
+      # keyed on the test ref, so nothing Dolibarr-side is redone per
+      # pipeline unless the ref changes.
+      - name: Restore Dolibarr sources and demo dump from cache
+        id: dolibarr-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.DOLIBARR_ROOT }}
+          key: dolibarr-test-${{ env.DOLIBARR_TEST_REF }}-v1
+          restore-keys: |
+            dolibarr-test-${{ env.DOLIBARR_TEST_REF }}-
+
+      - name: Download Dolibarr (cache miss only)
+        if: steps.dolibarr-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          ref="${DOLIBARR_TEST_REF}"
+          maj="${ref%%.*}"
+          mkdir -p "${DOLIBARR_ROOT}"
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - \
+            -o /tmp/dolibarr.tar.gz \
+            "https://github.com/Dolibarr/dolibarr/archive/refs/tags/${ref}.tar.gz"
+          tar -xzf /tmp/dolibarr.tar.gz -C "${DOLIBARR_ROOT}" --strip-components=1
+          rm -f /tmp/dolibarr.tar.gz
+          mkdir -p "${DOLIBARR_ROOT}/dev/initdemo"
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --continue-at - \
+            -o "${DOLIBARR_ROOT}/dev/initdemo/mysqldump_dolibarr_${maj}.0.0.sql" \
+            "https://raw.githubusercontent.com/Dolibarr/dolibarr/${ref}/dev/initdemo/mysqldump_dolibarr_${maj}.0.0.sql"
+
+      - name: Guard the step5 retag against x.y.z migration scripts
+        run: |
+          set -euo pipefail
+          ref="${DOLIBARR_TEST_REF}"
+          series="${ref%.*}"
+          hits=$(find "${DOLIBARR_ROOT}/htdocs/install" \( -name "${series}.*-${series}.*.sql" -o -name "${series}.*-${series}.*.php" \) 2>/dev/null || true)
+          if [ -n "${hits}" ]; then
+            echo "FAIL: Dolibarr ${ref} carries x.y.z migration scripts for ${series};" >&2
+            echo "${hits}" >&2
+            echo "the demo dump is ${series}.0 and cannot be retagged to ${ref} with step5.php." >&2
+            exit 1
+          fi
+          echo "OK: no ${series}.x migration scripts in ${ref}; step5 retag is sound"
+
+      - name: Derive max PHP version from the Dolibarr sources
+        run: |
+          max=$(sed -n 's/.*\$arrayphpmaxversionwarning\s*=\s*array\s*(\s*\([0-9]\+\)\s*,\s*\([0-9]\+\).*/\1.\2/p' \
+            "${DOLIBARR_ROOT}/htdocs/install/check.php")
+          if [ -z "${max}" ]; then
+            echo "Could not extract \$arrayphpmaxversionwarning from check.php"
+            exit 1
+          fi
+          echo "DOLIBARR_MAX_PHP=${max}" >> "${GITHUB_ENV}"
+          echo "Dolibarr ${DOLIBARR_TEST_REF} max PHP: ${max}"
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mysqli, gd, intl, zip, mbstring, curl, xml
+          coverage: none
+      - run: |
+          php -v
+          php -m | grep -ixE 'mysqli|gd|intl|zip|mbstring|curl|xml' | sort
+
+      - name: Enforce Dolibarr max PHP version
+        run: |
+          installed=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+          if php -r 'exit(version_compare(PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION, getenv("DOLIBARR_MAX_PHP"), ">"));'; then
+            echo "OK: PHP ${installed} does not exceed Dolibarr max ${DOLIBARR_MAX_PHP}"
+          else
+            echo "FAIL: PHP ${installed} exceeds Dolibarr max ${DOLIBARR_MAX_PHP} (htdocs/install/check.php)"
+            exit 1
+          fi
+
+      - name: Load demo database and configure the instance
+        run: |
+          set -o pipefail
+          bash .ci/scripts/setup-test-instance.sh 2>&1 | tee setup-test-instance.log
+      - name: Surface the instance setup failure as annotations
+        if: failure()
+        run: |
+          set -uo pipefail
+          if [ ! -s setup-test-instance.log ]; then exit 0; fi
+          tail -12 setup-test-instance.log | cut -c1-400 | while IFS= read -r line; do printf '::error::%s\n' "${line}"; done
+
+      # A real copy of the module in htdocs/custom, like a developer
+      # does it (see test.yml for why a symlink would not do).
+      - name: Deploy the module as a real copy
+        run: |
+          mkdir -p "${DOLIBARR_HTDOCS}/custom/${MODULE}"
+          tar -C "${GITHUB_WORKSPACE}" --exclude=.git -cf - . \
+            | tar -C "${DOLIBARR_HTDOCS}/custom/${MODULE}" -xf -
+
+      - name: Activate the module and grant its rights
+        run: |
+          set -o pipefail
+          php .ci/scripts/activate-module.php 2>&1 | tee activate-module.log
+      - name: Surface the activation failure as annotations
+        if: failure()
+        run: |
+          set -uo pipefail
+          if [ ! -s activate-module.log ]; then exit 0; fi
+          tail -12 activate-module.log | cut -c1-400 | while IFS= read -r line; do printf '::error::%s\n' "${line}"; done
+
+      # The exports land in the checkout, under the fixed example
+      # names, with the fictitious figures of the scenario asserted by
+      # the script itself: a wrong example stops the job here.
+      - name: Generate the example exports
+        run: php .ci/scripts/generate-example-exports.php "${GITHUB_WORKSPACE}/docs/examples"
+
+      # The dated predecessors of the first runs are gone with the
+      # rename to the fixed example names: anything under docs/examples
+      # that the README does not reference is removed, so the committed
+      # set stays exactly the two exports and the snapshots. The
+      # commit touches docs/examples only, which this workflow does
+      # not watch, so it never re-triggers itself.
+      - name: Commit the regenerated exports
+        run: |
+          set -euo pipefail
+          cd "${GITHUB_WORKSPACE}"
+          find docs/examples -type f ! -path 'docs/examples/snapshots/*' \
+            ! -name 'Extrait_Compte_Client_Exemple_SARL_all.pdf' \
+            ! -name 'Extrait_Compte_Client_Exemple_SARL_all.xlsx' -delete
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/examples
+          if git diff --cached --quiet; then
+            echo "The committed examples already match the output of the module."
+            exit 0
+          fi
+          git commit -m "Regenerate the example exports through the module code (fictitious data)"
+          git push
