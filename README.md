@@ -39,27 +39,25 @@ anymore and feed neither the opening balance nor any movement.
 ## Screenshots
 
 Vector snapshots of the five statement models of the example exports below
-(fictitious data, French instance, EUR):
+(fictitious data, French instance, EUR), each about a quarter of the page
+width so they all show on a single row:
 
-#### Classique
-
-![Extrait Compte - Classique](docs/examples/snapshots/classic.svg)
-
-#### Solde progressif
-
-![Extrait Compte - Solde progressif](docs/examples/snapshots/balanceforward.svg)
-
-#### Postes ouverts
-
-![Extrait Compte - Postes ouverts](docs/examples/snapshots/openitem.svg)
-
-#### Balance âgée
-
-![Extrait Compte - Balance âgée](docs/examples/snapshots/aging.svg)
-
-#### État de dettes
-
-![Extrait Compte - État de dettes](docs/examples/snapshots/debtstatement.svg)
+<table>
+	<tr>
+		<th>Classique</th>
+		<th>Solde progressif</th>
+		<th>Postes ouverts</th>
+		<th>Balance âgée</th>
+		<th>État de dettes</th>
+	</tr>
+	<tr>
+		<td><img src="docs/examples/snapshots/classic.svg" alt="Extrait Compte - Classique" width="100%"></td>
+		<td><img src="docs/examples/snapshots/balanceforward.svg" alt="Extrait Compte - Solde progressif" width="100%"></td>
+		<td><img src="docs/examples/snapshots/openitem.svg" alt="Extrait Compte - Postes ouverts" width="100%"></td>
+		<td><img src="docs/examples/snapshots/aging.svg" alt="Extrait Compte - Balance âgée" width="100%"></td>
+		<td><img src="docs/examples/snapshots/debtstatement.svg" alt="Extrait Compte - État de dettes" width="100%"></td>
+	</tr>
+</table>
 
 ## Example exports
 
