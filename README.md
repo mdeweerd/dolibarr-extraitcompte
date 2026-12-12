@@ -4,6 +4,8 @@
 [![analyse](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/analyse.yml/badge.svg)](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/analyse.yml)
 [![test](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/test.yml/badge.svg)](https://github.com/mdeweerd/dolibarr-extraitcompte/actions/workflows/test.yml)
 
+English | [Français](README.fr.md)
+
 ExtraitCompte adds an account statement tab ("Extrait Compte") to every
 third party card of [Dolibarr](https://www.dolibarr.org): the invoices and
 payments of a client from a start date, presented as one of five statement
@@ -39,23 +41,23 @@ anymore and feed neither the opening balance nor any movement.
 ## Screenshots
 
 Vector snapshots of the five statement models of the example exports below
-(fictitious data, French instance, EUR), each about a quarter of the page
+(fictitious data, French instance, EUR), each about one fifth of the page
 width so they all show on a single row:
 
 <table>
 	<tr>
-		<th>Classique</th>
-		<th>Solde progressif</th>
-		<th>Postes ouverts</th>
-		<th>Balance âgée</th>
-		<th>État de dettes</th>
+		<th>Classic</th>
+		<th>Running balance</th>
+		<th>Open items</th>
+		<th>Aged balance</th>
+		<th>Debt statement</th>
 	</tr>
 	<tr>
-		<td><img src="docs/examples/snapshots/classic.svg" alt="Extrait Compte - Classique" width="100%"></td>
-		<td><img src="docs/examples/snapshots/balanceforward.svg" alt="Extrait Compte - Solde progressif" width="100%"></td>
-		<td><img src="docs/examples/snapshots/openitem.svg" alt="Extrait Compte - Postes ouverts" width="100%"></td>
-		<td><img src="docs/examples/snapshots/aging.svg" alt="Extrait Compte - Balance âgée" width="100%"></td>
-		<td><img src="docs/examples/snapshots/debtstatement.svg" alt="Extrait Compte - État de dettes" width="100%"></td>
+		<td><img src="docs/examples/snapshots/classic.svg" alt="Extrait Compte - Classic" width="100%"></td>
+		<td><img src="docs/examples/snapshots/balanceforward.svg" alt="Extrait Compte - Running balance" width="100%"></td>
+		<td><img src="docs/examples/snapshots/openitem.svg" alt="Extrait Compte - Open items" width="100%"></td>
+		<td><img src="docs/examples/snapshots/aging.svg" alt="Extrait Compte - Aged balance" width="100%"></td>
+		<td><img src="docs/examples/snapshots/debtstatement.svg" alt="Extrait Compte - Debt statement" width="100%"></td>
 	</tr>
 </table>
 
