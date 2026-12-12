@@ -22,14 +22,14 @@ déclaration de créance).
 
 ## Statement models
 
-| Code | Label (fr) | Content |
-| --- | --- | --- |
-| `classic` | Classique | Per-invoice detail: HT/TVA/TTC, paid, remaining due, status, one payment per line, total row |
-| `balanceforward` | Solde progressif | Opening balance, one movement line per event, running balance, closing balance |
-| `openitem` | Postes ouverts | Unpaid invoices with due date and days late |
-| `aging` | Balance âgée | Remaining due bucketed by days past due: not due, 1-30, 31-60, 61-90, over 90 |
-| `debtstatement` | État de dettes | Every document of the period with date, reference, due date, TTC, paid, remaining due and the solde dû |
-| `all` | Tous les modèles | Every model one after the other (one page per model in the PDF, one sheet per model in the XLSX) |
+| Code | Label (en) | Label (fr) | Content |
+| --- | --- | --- | --- |
+| `classic` | Classic | Classique | Per-invoice detail: HT/TVA/TTC, paid, remaining due, status, one payment per line, total row |
+| `balanceforward` | Running balance | Solde progressif | Opening balance, one movement line per event, running balance, closing balance |
+| `openitem` | Open Item | Postes ouverts | Unpaid invoices with due date and days late |
+| `aging` | Aging report | Balance âgée | Remaining due bucketed by days past due: not due, 1-30, 31-60, 61-90, over 90 |
+| `debtstatement` | Debt statement | État de dettes | Every document of the period with date, reference, due date, TTC, paid, remaining due and the solde dû |
+| `all` | All models | Tous les modèles | Every model one after the other (one page per model in the PDF, one sheet per model in the XLSX) |
 
 The start date defaults to the first day of the previous quarter. When an
 unpaid invoice predates the requested start date, the extract starts at
@@ -48,15 +48,15 @@ width so they all show on a single row:
 	<tr>
 		<th>Classic</th>
 		<th>Running balance</th>
-		<th>Open items</th>
-		<th>Aged balance</th>
+		<th>Open Item</th>
+		<th>Aging report</th>
 		<th>Debt statement</th>
 	</tr>
 	<tr>
 		<td><img src="docs/examples/snapshots/classic.svg" alt="Extrait Compte - Classic" width="100%"></td>
 		<td><img src="docs/examples/snapshots/balanceforward.svg" alt="Extrait Compte - Running balance" width="100%"></td>
-		<td><img src="docs/examples/snapshots/openitem.svg" alt="Extrait Compte - Open items" width="100%"></td>
-		<td><img src="docs/examples/snapshots/aging.svg" alt="Extrait Compte - Aged balance" width="100%"></td>
+		<td><img src="docs/examples/snapshots/openitem.svg" alt="Extrait Compte - Open Item" width="100%"></td>
+		<td><img src="docs/examples/snapshots/aging.svg" alt="Extrait Compte - Aging report" width="100%"></td>
 		<td><img src="docs/examples/snapshots/debtstatement.svg" alt="Extrait Compte - Debt statement" width="100%"></td>
 	</tr>
 </table>
