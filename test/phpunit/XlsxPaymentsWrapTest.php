@@ -170,13 +170,15 @@ class XlsxPaymentsWrapTest extends TestCase
 	}
 
 	/**
-	 * Assert a cell holds the expected formula and recalculates to the
-	 * expected amount, with the amount number format of the export.
+	 * Assert a cell holds the expected formula, recalculates to the
+	 * expected amount, already stores that computed value in the xlsx
+	 * (the writer pre-calculates the formulas), and carries the amount
+	 * number format of the export.
 	 *
 	 * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet Sheet of the export
 	 * @param string $coordinate Cell coordinate
 	 * @param string $formula Expected formula
-	 * @param float $expected Expected recalculated value
+	 * @param float $expected Expected recalculated and stored value
 	 * @return void
 	 */
 	private static function assertFormula($sheet, string $coordinate, string $formula, float $expected): void
@@ -185,6 +187,7 @@ class XlsxPaymentsWrapTest extends TestCase
 		self::assertSame('f', $cell->getDataType(), $coordinate.' must hold a formula');
 		self::assertSame($formula, $cell->getValue(), $coordinate.' formula');
 		self::assertEqualsWithDelta($expected, (float) $cell->getCalculatedValue(), 0.00001, $coordinate.' recalculated value');
+		self::assertEqualsWithDelta($expected, (float) $cell->getOldCalculatedValue(), 0.00001, $coordinate.' value already stored in the xlsx');
 		self::assertSame('#,##0.00', $cell->getStyle()->getNumberFormat()->getFormatCode(), $coordinate.' number format');
 	}
 
@@ -247,14 +250,19 @@ class XlsxPaymentsWrapTest extends TestCase
 					self::assertSame('C7:C7', str_replace('$', '', $named->getRange()));
 					break;
 				case 'balanceforward':
-					// Opening line, invoice line and one merged payment
-					// line: the balance runs from the previous line
+					// Opening line, invoice line, then one line per
+					// payment: the two fixture payments carry distinct
+					// references, so they stay two lines (only the
+					// allocations of a single payment merge). The
+					// balance runs from the previous line and the
+					// totals follow on the next row.
 					self::assertFormula($sheet, 'E7', '=C7-D7', 0.0);
 					self::assertFormula($sheet, 'E8', '=E7+C8-D8', 100.0);
-					self::assertFormula($sheet, 'E9', '=E8+C9-D9', 0.0);
-					self::assertFormula($sheet, 'C10', '=SUM(Debit)', 100.0);
-					self::assertFormula($sheet, 'D10', '=SUM(Credit)', 100.0);
-					self::assertFormula($sheet, 'E10', '=C10-D10', 0.0);
+					self::assertFormula($sheet, 'E9', '=E8+C9-D9', 40.0);
+					self::assertFormula($sheet, 'E10', '=E9+C10-D10', 0.0);
+					self::assertFormula($sheet, 'C11', '=SUM(Debit)', 100.0);
+					self::assertFormula($sheet, 'D11', '=SUM(Credit)', 100.0);
+					self::assertFormula($sheet, 'E11', '=C11-D11', 0.0);
 					break;
 				case 'debtstatement':
 					self::assertEqualsWithDelta(100.0, (float) $sheet->getCell('D7')->getValue(), 0.00001);
