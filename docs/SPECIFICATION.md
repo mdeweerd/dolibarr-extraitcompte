@@ -103,7 +103,12 @@ presentation and PDF and XLSX exports. It is a Dolibarr module
   with the core PhpSpreadsheet, one sheet per model, the reserve
   statement under the sheet title. The data range of every sheet has
   wrapText on, so the line breaks of the multi-line cells (the payments
-  column of the classic model) are visible in Excel.
+  column of the classic model) are visible in Excel. The columns are
+  sized to their longest cell, except the date column of a sheet,
+  which keeps the width of the column next to it (the reference column
+  of the classic, open item and debt statement models): the header
+  lines of rows 1 to 5 overflow into the empty cells next to them and
+  do not widen the date column.
 - FR-11 Currency of the amounts: every model states the main currency
   of the instance once, with the label of the currency and its ISO
   code ("Montants en Euros (EUR)" in the document language): under

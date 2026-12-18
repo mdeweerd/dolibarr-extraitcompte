@@ -587,6 +587,17 @@ class ExtraitCompteExport
 				$sheet->getColumnDimension(chr(65 + $col))->setAutoSize(true);
 			}
 
+			// The date column keeps the width of the column next to it
+			// (the reference column of the classic, open item and debt
+			// statement models): the autosize would size it after the
+			// header lines of rows 1 to 5, which overflow into the empty
+			// cells next to them instead of needing a wide column.
+			if ($col_count > 1 && isset($matrix['columns'][0]) && $matrix['columns'][0] === $langs->transnoentities('ColDate')) {
+				$sheet->calculateColumnWidths();
+				$sheet->getColumnDimension('A')->setAutoSize(false);
+				$sheet->getColumnDimension('A')->setWidth($sheet->getColumnDimension('B')->getWidth());
+			}
+
 			$sheet_index++;
 		}
 
