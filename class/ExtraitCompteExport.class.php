@@ -13,6 +13,7 @@
 require_once DOL_DOCUMENT_ROOT.'/core/lib/pdf.lib.php';
 require_once __DIR__.'/ExtraitCompte.class.php';
 
+use PhpOffice\PhpSpreadsheet\NamedRange;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -21,8 +22,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *
  * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
  * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
- * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
- * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,rows_num:array<int,array<int,float>>,row_styles:array<int,string>,total:array<int,string>,total_num:array<int,float>}
+ * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,rows_num:array<int,array<int,float>>,row_styles:array<int,string>,total:array<int,string>,total_num:array<int,float>}
  */
 class ExtraitCompteExport
 {
@@ -537,6 +538,7 @@ class ExtraitCompteExport
 			$sheet->setCellValue('A5', $statement->getCurrencyLine());
 
 			$matrix = $statement->getTableMatrix($data, $one_model);
+			$plan = $this->sheetCellPlan($one_model, $matrix);
 
 			$row_num = 6;
 			$col = 0;
@@ -550,7 +552,7 @@ class ExtraitCompteExport
 			foreach ($matrix['rows'] as $row_index => $row) {
 				$col = 0;
 				foreach ($row as $cell) {
-					$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $cell);
+					$this->sheetWriteCell($sheet, $plan, $row_num, $col, $cell);
 					$col++;
 				}
 				// Row style of the matrix (italic opening line), as a
@@ -568,7 +570,7 @@ class ExtraitCompteExport
 
 			$col = 0;
 			foreach ($matrix['total'] as $cell) {
-				$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $cell);
+				$this->sheetWriteCell($sheet, $plan, $row_num, $col, $cell);
 				$col++;
 			}
 			$sheet->getStyle('A'.$row_num.':'.$this->sheetRangeEnd($matrix, $row_num))->getFont()->setBold(true);
@@ -577,6 +579,8 @@ class ExtraitCompteExport
 			// payments column of the classic model joins them with "\n"):
 			// Excel wraps a cell only when its style asks for it
 			$sheet->getStyle('A6:'.$this->sheetRangeEnd($matrix, $row_num))->getAlignment()->setWrapText(true);
+
+			$this->sheetNamedRanges($spreadsheet, $sheet, $one_model, $matrix);
 
 			$col_count = count($matrix['columns']);
 			for ($col = 0; $col < $col_count; $col++) {
@@ -606,6 +610,168 @@ class ExtraitCompteExport
 
 		readfile($tmpfile);
 		unlink($tmpfile);
+	}
+
+	/**
+	 * Named ranges of the amount columns of a sheet, as name => column
+	 * index (0 based). The ranges are local to the sheet (see
+	 * sheetNamedRanges()), so the same names serve on every sheet of an
+	 * 'all' export, and the total formulas read them by name.
+	 *
+	 * @param string $model Statement code
+	 * @return array<string,int> Range name => column index
+	 */
+	private function sheetAmountColumns($model)
+	{
+		$columns = array(
+			'classic' => array('MontantHT' => 2, 'MontantTVA' => 3, 'MontantTTC' => 4, 'MontantPaye' => 5, 'ResteAPayer' => 6),
+			'balanceforward' => array('Debit' => 2, 'Credit' => 3),
+			'openitem' => array('MontantTTC' => 3, 'MontantPaye' => 4, 'ResteAPayer' => 5),
+			'aging' => array('NonEchu' => 2, 'Retard1a30' => 3, 'Retard31a60' => 4, 'Retard61a90' => 5, 'RetardPlus90' => 6, 'TotalDu' => 7),
+			'debtstatement' => array('MontantTTC' => 3, 'MontantPaye' => 4),
+		);
+
+		return isset($columns[$model]) ? $columns[$model] : array();
+	}
+
+	/**
+	 * Cell plan of the XLSX sheet of a model: the cells that must hold
+	 * a formula (remaining amounts, running balances, totals) and the
+	 * cells that must hold a raw number instead of the display string
+	 * of the matrix. Keys are "row:column", the row 1 based and the
+	 * column 0 based. Layout: row 6 holds the column headers, the data
+	 * rows start at row 7 and the total row follows the last data row.
+	 *
+	 * @param string $model Statement code
+	 * @param ExtraitCompteMatrix $matrix Table matrix
+	 * @return array{formulas:array<string,string>,numbers:array<string,array{value:float,format:string}>} Cell plan
+	 */
+	private function sheetCellPlan($model, $matrix)
+	{
+		$plan = array('formulas' => array(), 'numbers' => array());
+
+		$first_row = 7;
+		$row_count = count($matrix['rows']);
+		$last_row = $first_row + $row_count - 1;
+		$total_row = $last_row + 1;
+
+		foreach ($matrix['rows_num'] as $row_index => $amounts) {
+			foreach ($amounts as $col => $value) {
+				// The days late of the open item model is a count,
+				// every other raw amount is a monetary value
+				$format = $model === 'openitem' && $col === 6 ? '0' : '#,##0.00';
+				$plan['numbers'][($first_row + $row_index).':'.$col] = array('value' => (float) $value, 'format' => $format);
+			}
+		}
+		if ($row_count === 0) {
+			// No data row to sum: the total row keeps the raw figures
+			foreach ($matrix['total_num'] as $col => $value) {
+				$plan['numbers'][$total_row.':'.$col] = array('value' => (float) $value, 'format' => '#,##0.00');
+			}
+
+			return $plan;
+		}
+
+		for ($row = $first_row; $row <= $last_row; $row++) {
+			switch ($model) {
+				case 'classic':
+					// TTC = HT + TVA, remaining = TTC - paid
+					$plan['formulas'][$row.':4'] = '=C'.$row.'+D'.$row;
+					$plan['formulas'][$row.':6'] = '=E'.$row.'-F'.$row;
+					break;
+				case 'openitem':
+					$plan['formulas'][$row.':5'] = '=D'.$row.'-E'.$row;
+					break;
+				case 'aging':
+					$plan['formulas'][$row.':7'] = '=SUM(C'.$row.':G'.$row.')';
+					break;
+				case 'debtstatement':
+					// Remaining due runs from the previous line:
+					// previous remaining + TTC - paid
+					$plan['formulas'][$row.':5'] = $row === $first_row ? '=D'.$row.'-E'.$row : '=F'.($row - 1).'+D'.$row.'-E'.$row;
+					break;
+				case 'balanceforward':
+					// Running balance: previous balance + debit - credit
+					$plan['formulas'][$row.':4'] = $row === $first_row ? '=C'.$row.'-D'.$row : '=E'.($row - 1).'+C'.$row.'-D'.$row;
+					break;
+			}
+		}
+
+		// Totals sum the named ranges of the amount columns, on the
+		// total cells the matrix actually fills
+		foreach ($this->sheetAmountColumns($model) as $name => $col) {
+			if (isset($matrix['total'][$col]) && $matrix['total'][$col] !== '') {
+				$plan['formulas'][$total_row.':'.$col] = '=SUM('.$name.')';
+			}
+		}
+		// A cumulative column closes on the difference of its totals,
+		// not on a sum of the running values
+		if ($model === 'debtstatement' && isset($matrix['total'][5]) && $matrix['total'][5] !== '') {
+			$plan['formulas'][$total_row.':5'] = '=D'.$total_row.'-E'.$total_row;
+		} elseif ($model === 'balanceforward' && isset($matrix['total'][4]) && $matrix['total'][4] !== '') {
+			$plan['formulas'][$total_row.':4'] = '=C'.$total_row.'-D'.$total_row;
+		}
+
+		return $plan;
+	}
+
+	/**
+	 * Register the named ranges of the amount columns of a sheet, local
+	 * to that sheet so an 'all' export can reuse the same names on every
+	 * sheet. The total formulas of sheetCellPlan() read these names.
+	 *
+	 * @param Spreadsheet $spreadsheet Workbook of the export
+	 * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet Sheet to name
+	 * @param string $model Statement code
+	 * @param ExtraitCompteMatrix $matrix Table matrix
+	 * @return void
+	 */
+	private function sheetNamedRanges($spreadsheet, $sheet, $model, $matrix)
+	{
+		$row_count = count($matrix['rows']);
+		if ($row_count === 0) {
+			return;
+		}
+		$first_row = 7;
+		$last_row = $first_row + $row_count - 1;
+		foreach ($this->sheetAmountColumns($model) as $name => $col) {
+			$letter = chr(65 + $col);
+			$spreadsheet->addNamedRange(new NamedRange($name, $sheet, '$'.$letter.'$'.$first_row.':$'.$letter.'$'.$last_row, true));
+		}
+	}
+
+	/**
+	 * Write one cell of the XLSX matrix: the formula or the raw number
+	 * of the cell plan when there is one, so Excel recalculates the
+	 * dependent cells and reads the amounts as numbers with a number
+	 * format; the display string of the matrix otherwise. An empty
+	 * display string becomes a truly blank cell, so the formulas do not
+	 * trip over empty text.
+	 *
+	 * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet Sheet to write
+	 * @param array{formulas:array<string,string>,numbers:array<string,array{value:float,format:string}>} $plan Cell plan
+	 * @param int $row_num Row number (1 based)
+	 * @param int $col Column index (0 based)
+	 * @param string $cell Display string of the matrix
+	 * @return void
+	 */
+	private function sheetWriteCell($sheet, $plan, $row_num, $col, $cell)
+	{
+		$key = $row_num.':'.$col;
+		$format = null;
+		if (isset($plan['formulas'][$key])) {
+			$value = $plan['formulas'][$key];
+			$format = '#,##0.00';
+		} elseif (isset($plan['numbers'][$key])) {
+			$value = $plan['numbers'][$key]['value'];
+			$format = $plan['numbers'][$key]['format'];
+		} else {
+			$value = $cell === '' ? null : $cell;
+		}
+		$sheet->setCellValueByColumnAndRow($col + 1, $row_num, $value);
+		if ($format !== null) {
+			$sheet->getCellByColumnAndRow($col + 1, $row_num)->getStyle()->getNumberFormat()->setFormatCode($format);
+		}
 	}
 
 	/**

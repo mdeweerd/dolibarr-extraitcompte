@@ -170,6 +170,112 @@ class XlsxPaymentsWrapTest extends TestCase
 	}
 
 	/**
+	 * Assert a cell holds the expected formula and recalculates to the
+	 * expected amount, with the amount number format of the export.
+	 *
+	 * @param \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet Sheet of the export
+	 * @param string $coordinate Cell coordinate
+	 * @param string $formula Expected formula
+	 * @param float $expected Expected recalculated value
+	 * @return void
+	 */
+	private static function assertFormula($sheet, string $coordinate, string $formula, float $expected): void
+	{
+		$cell = $sheet->getCell($coordinate);
+		self::assertSame('f', $cell->getDataType(), $coordinate.' must hold a formula');
+		self::assertSame($formula, $cell->getValue(), $coordinate.' formula');
+		self::assertEqualsWithDelta($expected, (float) $cell->getCalculatedValue(), 0.00001, $coordinate.' recalculated value');
+		self::assertSame('#,##0.00', $cell->getStyle()->getNumberFormat()->getFormatCode(), $coordinate.' number format');
+	}
+
+	public function testTheXlsxAmountCellsAreNumbersComputedByFormulas(): void
+	{
+		if (!class_exists('ZipArchive')) {
+			self::markTestSkipped('the php zip extension is not available on this build');
+		}
+
+		self::ensureFixture();
+
+		global $user;
+		$user = self::$ciuser;
+
+		dol_include_once('extraitcompte/class/ExtraitCompte.class.php');
+		dol_include_once('extraitcompte/class/ExtraitCompteExport.class.php');
+
+		$extrait = new ExtraitCompte(self::$db);
+		$export = new ExtraitCompteExport(self::$db);
+
+		foreach (array('classic', 'balanceforward', 'debtstatement', 'openitem') as $model) {
+			$data = $extrait->prepareExtraitCompte(self::$socid, self::START, false, $model);
+			self::assertIsArray($data, 'prepareExtraitCompte returned no statement data for the '.$model.' model');
+
+			ob_start();
+			$export->streamXlsx($data, $model);
+			$xlsx = (string) ob_get_clean();
+			self::assertStringStartsWith('PK', $xlsx, 'the '.$model.' export is not a XLSX (zip) file');
+
+			$tmp = tempnam(sys_get_temp_dir(), 'xlsxformulas');
+			self::assertIsString($tmp);
+			file_put_contents($tmp, $xlsx);
+
+			require_once DOL_DOCUMENT_ROOT.'/includes/phpoffice/phpspreadsheet/src/autoloader.php';
+			require_once DOL_DOCUMENT_ROOT.'/includes/Psr/autoloader.php';
+			require_once PHPEXCELNEW_PATH.'Spreadsheet.php';
+			$spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($tmp);
+			unlink($tmp);
+
+			$sheet = $spreadsheet->getSheet(0);
+
+			switch ($model) {
+				case 'classic':
+					// One invoice of 100 TTC paid in full: the input
+					// amounts are numbers, every computed cell a formula
+					self::assertSame('n', $sheet->getCell('C7')->getDataType());
+					self::assertEqualsWithDelta(100.0, (float) $sheet->getCell('C7')->getValue(), 0.00001);
+					self::assertEqualsWithDelta(0.0, (float) $sheet->getCell('D7')->getValue(), 0.00001);
+					self::assertEqualsWithDelta(100.0, (float) $sheet->getCell('F7')->getValue(), 0.00001);
+					self::assertSame('#,##0.00', $sheet->getCell('C7')->getStyle()->getNumberFormat()->getFormatCode());
+					self::assertFormula($sheet, 'E7', '=C7+D7', 100.0);
+					self::assertFormula($sheet, 'G7', '=E7-F7', 0.0);
+					self::assertFormula($sheet, 'C8', '=SUM(MontantHT)', 100.0);
+					self::assertFormula($sheet, 'D8', '=SUM(MontantTVA)', 0.0);
+					self::assertFormula($sheet, 'E8', '=SUM(MontantTTC)', 100.0);
+					self::assertFormula($sheet, 'F8', '=SUM(MontantPaye)', 100.0);
+					self::assertFormula($sheet, 'G8', '=SUM(ResteAPayer)', 0.0);
+					$named = $spreadsheet->getNamedRange('MontantHT', $sheet);
+					self::assertNotNull($named, 'the MontantHT named range must be local to the classic sheet');
+					self::assertSame('C7:C7', str_replace('$', '', $named->getRange()));
+					break;
+				case 'balanceforward':
+					// Opening line, invoice line and one merged payment
+					// line: the balance runs from the previous line
+					self::assertFormula($sheet, 'E7', '=C7-D7', 0.0);
+					self::assertFormula($sheet, 'E8', '=E7+C8-D8', 100.0);
+					self::assertFormula($sheet, 'E9', '=E8+C9-D9', 0.0);
+					self::assertFormula($sheet, 'C10', '=SUM(Debit)', 100.0);
+					self::assertFormula($sheet, 'D10', '=SUM(Credit)', 100.0);
+					self::assertFormula($sheet, 'E10', '=C10-D10', 0.0);
+					break;
+				case 'debtstatement':
+					self::assertEqualsWithDelta(100.0, (float) $sheet->getCell('D7')->getValue(), 0.00001);
+					self::assertEqualsWithDelta(100.0, (float) $sheet->getCell('E7')->getValue(), 0.00001);
+					self::assertFormula($sheet, 'F7', '=D7-E7', 0.0);
+					self::assertFormula($sheet, 'D8', '=SUM(MontantTTC)', 100.0);
+					self::assertFormula($sheet, 'E8', '=SUM(MontantPaye)', 100.0);
+					self::assertFormula($sheet, 'F8', '=D8-E8', 0.0);
+					break;
+				case 'openitem':
+					// The invoice is fully paid: no data row, the total
+					// stays a raw number instead of a SUM over nothing
+					self::assertSame('n', $sheet->getCell('F7')->getDataType());
+					self::assertEqualsWithDelta(0.0, (float) $sheet->getCell('F7')->getValue(), 0.00001);
+					self::assertCount(0, $spreadsheet->getNamedRanges());
+					break;
+			}
+		}
+	}
+
+	/**
 	 * Build the fixture once for the whole class: a fresh thirdparty
 	 * with one validated invoice of the period paid by two payments.
 	 */

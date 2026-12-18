@@ -15,8 +15,8 @@
  * @phan-type ExtraitCompteLine = array{id:int,date:int,ref:string,due:int,total_ht:float,total_tva:float,total_ttc:float,paid:float,remaining:float,status:string,payments:array<int,array{ref:string,date:string,amount:float}>,credits:array<int,array{ref:string,date:string,amount:float}>}
  * @phpstan-type ExtraitCompteData array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
  * @phan-type ExtraitCompteData = array{client:Societe,start:string,end:string,actual_start:string,actual_end:string,all_dates:bool,opening_balance:float,opening_count:int,opening_events:array<int,array{ts:int,date:string,label:string,amount:float,ref:string}>,lines:array<int,ExtraitCompteLine>,total_ht:float,total_tva:float,total_ttc:float,total_paid:float,total_remaining:float}
- * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
- * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,row_styles:array<int,string>,total:array<int,string>}
+ * @phpstan-type ExtraitCompteMatrix array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,rows_num:array<int,array<int,float>>,row_styles:array<int,string>,total:array<int,string>,total_num:array<int,float>}
+ * @phan-type ExtraitCompteMatrix = array{columns:array<int,string>,aligns:array<int,string>,weights:array<int,int>,rows:array<int,array<int,string>>,rows_num:array<int,array<int,float>>,row_styles:array<int,string>,total:array<int,string>,total_num:array<int,float>}
  */
 class ExtraitCompte
 {
@@ -431,8 +431,14 @@ class ExtraitCompte
 		$aligns = array();
 		$weights = array();
 		$rows = array();
+		// Raw amounts of each row (column index => value) and of the
+		// total row: the display strings of $rows/$total are formatted
+		// for the PDF and the screen, the XLSX export needs the numbers
+		// to write numeric cells and to build its formulas on.
+		$rows_num = array();
 		$row_styles = array();
 		$total = array();
+		$total_num = array();
 
 		switch ($model) {
 			case 'balanceforward':
@@ -462,6 +468,14 @@ class ExtraitCompte
 					$opening_credit > 0.0 ? $this->priceTot($opening_credit) : '',
 					$this->priceTot($balance)
 				);
+				$opening_amounts = array();
+				if ($opening_debit > 0.0) {
+					$opening_amounts[2] = $opening_debit;
+				}
+				if ($opening_credit > 0.0) {
+					$opening_amounts[3] = $opening_credit;
+				}
+				$rows_num[] = $opening_amounts;
 
 				// Movements of the period: the invoices of the period with
 				// their payments, plus the payments the older invoices
@@ -546,14 +560,17 @@ class ExtraitCompte
 						if ($event['amount'] >= 0.0) {
 							$debit += $event['amount'];
 							$rows[] = array($event['date'], $event['label'], $this->priceTot($event['amount']), '', $this->priceTot($balance));
+							$rows_num[] = array(2 => $event['amount']);
 						} else {
 							$credit += -$event['amount'];
 							$rows[] = array($event['date'], $event['label'], '', $this->priceTot(-$event['amount']), $this->priceTot($balance));
+							$rows_num[] = array(3 => -$event['amount']);
 						}
 					}
 				}
 
 				$total = array($langs->transnoentities('ClosingBalance'), '', $this->priceTot($debit), $this->priceTot($credit), $this->priceTot($balance));
+				$total_num = array(2 => $debit, 3 => $credit, 4 => $balance);
 				break;
 			case 'openitem':
 				$columns = array($langs->transnoentities('ColDate'), $langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColAmountTTC'), $langs->transnoentities('ColAmountPaid'), $langs->transnoentities('ColAmountRemaining'), $langs->transnoentities('ColDaysLate'));
@@ -580,8 +597,14 @@ class ExtraitCompte
 						$this->priceTot($line['remaining']),
 						$days_late > 0 ? (string) $days_late : '-'
 					);
+					$row_amounts = array(3 => (float) $line['total_ttc'], 4 => (float) $line['paid']);
+					if ($days_late > 0) {
+						$row_amounts[6] = $days_late;
+					}
+					$rows_num[] = $row_amounts;
 				}
 				$total = array($langs->transnoentities('ColTotalDue'), '', '', '', '', $this->priceTot($total_remaining), '');
+				$total_num = array(5 => $total_remaining);
 				break;
 			case 'aging':
 				$columns = array($langs->transnoentities('ColReference'), $langs->transnoentities('ColDueDate'), $langs->transnoentities('ColNotDue'), $langs->transnoentities('ColDays1to30'), $langs->transnoentities('ColDays31to60'), $langs->transnoentities('ColDays61to90'), $langs->transnoentities('ColDaysOver90'), $langs->transnoentities('ColTotalDue'));
@@ -610,8 +633,10 @@ class ExtraitCompte
 					$cells = array($line['ref'], dol_print_date($line['due'], 'day'), '', '', '', '', '', '');
 					$cells[2 + $bucket] = $this->priceTot($line['remaining']);
 					$rows[] = $cells;
+					$rows_num[] = array(2 + $bucket => (float) $line['remaining']);
 				}
 				$total = array($langs->transnoentities('RowTotal'), '', $this->priceTot($sums[0]), $this->priceTot($sums[1]), $this->priceTot($sums[2]), $this->priceTot($sums[3]), $this->priceTot($sums[4]), $this->priceTot($sums[0] + $sums[1] + $sums[2] + $sums[3] + $sums[4]));
+				$total_num = array(2 => $sums[0], 3 => $sums[1], 4 => $sums[2], 5 => $sums[3], 6 => $sums[4], 7 => array_sum($sums));
 				break;
 			case 'debtstatement':
 				// État de dettes (FR-14), the format French courts ask a
@@ -634,8 +659,10 @@ class ExtraitCompte
 						$this->priceTot($line['paid']),
 						$this->priceTot($line['remaining'])
 					);
+					$rows_num[] = array(3 => (float) $line['total_ttc'], 4 => (float) $line['paid']);
 				}
 				$total = array($langs->transnoentities('ColTotalDue'), '', '', $this->priceTot($data['total_ttc']), $this->priceTot($data['total_paid']), $this->priceTot($data['total_remaining']));
+				$total_num = array(3 => (float) $data['total_ttc'], 4 => (float) $data['total_paid'], 5 => (float) $data['total_remaining']);
 				break;
 			default:
 				// classic: per-invoice detail, the historical view
@@ -665,8 +692,10 @@ class ExtraitCompte
 						strip_tags($line['status']),
 						$payment_cells ? implode("\n", $payment_cells) : $langs->transnoentities('NoPayments')
 					);
+					$rows_num[] = array(2 => (float) $line['total_ht'], 3 => (float) $line['total_tva'], 5 => (float) $line['paid']);
 				}
 				$total = array($langs->transnoentities('RowTotal'), '', $this->priceTot($data['total_ht']), $this->priceTot($data['total_tva']), $this->priceTot($data['total_ttc']), $this->priceTot($data['total_paid']), $this->priceTot($data['total_remaining']), '', '');
+				$total_num = array(2 => (float) $data['total_ht'], 3 => (float) $data['total_tva'], 4 => (float) $data['total_ttc'], 5 => (float) $data['total_paid'], 6 => (float) $data['total_remaining']);
 				break;
 		}
 
@@ -675,8 +704,10 @@ class ExtraitCompte
 			'aligns' => $aligns,
 			'weights' => $weights,
 			'rows' => $rows,
+			'rows_num' => $rows_num,
 			'row_styles' => $row_styles,
-			'total' => $total
+			'total' => $total,
+			'total_num' => $total_num
 		);
 	}
 
